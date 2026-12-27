@@ -1,0 +1,212 @@
+@model LoungeBilliardHub.Controllers.FacturesViewModel
+@{
+    ViewData["Title"] = "Factures & Rapports de Caisse";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <div class="micro-label mb-1">COMPTABILITÉ & ANALYTIQUE LINQ</div>
+        <h1 class="h4 fw-bold text-dark mb-0">Factures & Rapports</h1>
+    </div>
+    <a asp-action="ExporterCsv"
+       asp-route-du="@Model.Du?.ToString("yyyy-MM-dd")"
+       asp-route-au="@Model.Au?.ToString("yyyy-MM-dd")"
+       asp-route-modePaiement="@Model.ModePaiement"
+       class="btn btn-outline-brass">
+        Exporter CSV
+    </a>
+</div>
+
+<!-- Synthèse financière -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Chiffre d'affaires</div>
+            <div class="kpi-value" style="color: var(--soft-green);">@Model.ChiffreAffaires.ToString("N2") <span class="fs-6 fw-normal text-muted">DH</span></div>
+            <div class="kpi-sub">@Model.Factures.Count facture(s)</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-brass">
+            <div class="kpi-label">Revenus Temps</div>
+            <div class="kpi-value">@Model.TotalTemps.ToString("N2") <span class="fs-6 fw-normal text-muted">DH</span></div>
+            <div class="kpi-sub">Billards, Arcade, Société</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-free">
+            <div class="kpi-label">Consommations Bar</div>
+            <div class="kpi-value">@Model.TotalConsommations.ToString("N2") <span class="fs-6 fw-normal text-muted">DH</span></div>
+            <div class="kpi-sub">Boissons & snacks servis</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-busy">
+            <div class="kpi-label">Ajustements Min.</div>
+            <div class="kpi-value">@Model.TotalAjustements.ToString("N2") <span class="fs-6 fw-normal text-muted">DH</span></div>
+            <div class="kpi-sub">Règle Minimum Spend</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="surface-card mb-4 py-3">
+    <form method="get" asp-action="Index" class="row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label micro-label text-secondary">Du</label>
+            <input type="date" name="du" value="@Model.Du?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label micro-label text-secondary">Au</label>
+            <input type="date" name="au" value="@Model.Au?.ToString("yyyy-MM-dd")" class="form-control" />
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label micro-label text-secondary">Paiement</label>
+            <select name="modePaiement" class="form-select">
+                <option value="">Tous les modes</option>
+                <option value="Espèces" selected="@(Model.ModePaiement == "Espèces")">Espèces</option>
+                <option value="Carte bancaire" selected="@(Model.ModePaiement == "Carte bancaire")">Carte bancaire</option>
+                <option value="Virement" selected="@(Model.ModePaiement == "Virement")">Virement</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3">
+            <label class="form-label micro-label text-secondary">Recherche</label>
+            <input type="text" name="recherche" value="@Model.Recherche" class="form-control" placeholder="N° facture, table, client..." />
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filtrer</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Analytique GroupBy (LINQ) -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-4">
+        <div class="surface-card h-100">
+            <div class="micro-label mb-3">RÉPARTITION PAR ESPACE</div>
+            @if (!Model.ParType.Any())
+            {
+                <div class="text-muted small">Aucune donnée.</div>
+            }
+            else
+            {
+                @foreach (var item in Model.ParType)
+                {
+                    var pct = Model.ChiffreAffaires > 0 ? Math.Round((double)(item.Total * 100m / Model.ChiffreAffaires)) : 0;
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold text-dark">@item.Libelle (@item.NombreFactures)</span>
+                            <span class="font-monospace fw-bold">@item.Total.ToString("N2") DH</span>
+                        </div>
+                        <div class="progress" style="height: 6px; background-color: var(--bg-surface-hover);">
+                            <div class="progress-bar" style="width: @pct%; background-color: var(--emerald);"></div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="surface-card h-100">
+            <div class="micro-label mb-3">MODES DE PAIEMENT</div>
+            @if (!Model.ParPaiement.Any())
+            {
+                <div class="text-muted small">Aucune donnée.</div>
+            }
+            else
+            {
+                @foreach (var p in Model.ParPaiement)
+                {
+                    var pct = Model.ChiffreAffaires > 0 ? Math.Round((double)(p.Total * 100m / Model.ChiffreAffaires)) : 0;
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold text-dark">@p.Mode (@p.Nombre)</span>
+                            <span class="font-monospace fw-bold">@p.Total.ToString("N2") DH</span>
+                        </div>
+                        <div class="progress" style="height: 6px; background-color: var(--bg-surface-hover);">
+                            <div class="progress-bar" style="width: @pct%; background-color: var(--brass);"></div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="surface-card h-100">
+            <div class="micro-label mb-3">TOP ARTICLES DU BAR</div>
+            @if (!Model.TopProduits.Any())
+            {
+                <div class="text-muted small">Aucune vente enregistrée.</div>
+            }
+            else
+            {
+                @foreach (var prod in Model.TopProduits)
+                {
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                        <div>
+                            <div class="fw-semibold text-dark">@prod.Nom</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">@prod.Quantite vendu(s)</div>
+                        </div>
+                        <span class="font-monospace fw-bold text-dark">@prod.ChiffreAffaires.ToString("N2") DH</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Historique des factures -->
+<div class="surface-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>N° Facture</th>
+                    <th>Date</th>
+                    <th>Emplacement</th>
+                    <th>Client</th>
+                    <th class="text-center">Durée</th>
+                    <th class="text-end">Temps</th>
+                    <th class="text-end">Conso</th>
+                    <th class="text-end">Total</th>
+                    <th>Paiement</th>
+                    <th class="text-end">Reçu</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Factures.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center py-5 text-secondary">Aucune facture trouvée pour cette sélection.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var f in Model.Factures)
+                    {
+                        <tr>
+                            <td class="font-monospace fw-bold text-dark">@f.NumeroFacture</td>
+                            <td class="font-monospace small text-secondary">@f.DateEmission.ToString("dd/MM/yy HH:mm")</td>
+                            <td>
+                                <div class="fw-semibold text-dark">@f.TableNom</div>
+                                <div class="text-muted" style="font-size: 0.72rem;">@f.TypeTableLibelle</div>
+                            </td>
+                            <td>@f.NomClient</td>
+                            <td class="text-center font-monospace small">@f.DureeMinutes min</td>
+                            <td class="text-end font-monospace small">@f.MontantTemps.ToString("F2")</td>
+                            <td class="text-end font-monospace small">@f.MontantConsommations.ToString("F2")</td>
+                            <td class="text-end font-monospace fw-bold" style="color: var(--soft-green);">@f.Total.ToString("F2") DH</td>
+                            <td><span class="status-pill neutral">@f.ModePaiement</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@f.Id" class="btn btn-outline-secondary btn-sm">Consulter</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

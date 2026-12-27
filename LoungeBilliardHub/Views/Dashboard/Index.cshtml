@@ -1,0 +1,441 @@
+@model LoungeBilliardHub.Controllers.DashboardViewModel
+@{
+    var etage = Model.Etage;
+    ViewData["Title"] = etage == 1 ? "1er Étage - Billards & Café" : "2ème Étage - Arcade & Jeux";
+    decimal caisseDuJour = ViewBag.CaisseDuJour != null ? (decimal)ViewBag.CaisseDuJour : 0m;
+}
+
+<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="micro-label mb-1">SUPERVISION PAR GRILLE</div>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <h1 class="h4 fw-bold text-dark mb-0">
+                @(etage == 1 ? "1er Étage : Billard & Salon Café" : "2ème Étage : Arcade & Jeux de Société")
+            </h1>
+            <span class="status-pill @(Model.TablesOccupees > 0 ? "busy" : "free")">
+                @Model.TablesOccupees Occupée(s) · @Model.TablesLibres Libre(s)
+            </span>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="etage-switcher">
+            <a asp-controller="Dashboard" asp-action="Index" asp-route-etage="1" class="etage-btn @(etage == 1 ? "active" : "")">1er Étage</a>
+            <a asp-controller="Dashboard" asp-action="Index" asp-route-etage="2" class="etage-btn @(etage == 2 ? "active" : "")">2ème Étage</a>
+        </div>
+        <a asp-controller="Dashboard" asp-action="PlanReel" asp-route-etage="@etage" class="btn btn-outline-brass">Plan Réel 2D</a>
+    </div>
+</div>
+
+<!-- Indicateurs KPI sobres -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-busy">
+            <div class="kpi-label">Occupées</div>
+            <div class="kpi-value">@Model.TablesOccupees <span class="fs-6 fw-normal text-muted">/ @Model.TotalTables</span></div>
+            <div class="kpi-sub">@(Model.TablesMaintenance > 0 ? $"{Model.TablesMaintenance} en maintenance" : "Toutes en service")</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-free">
+            <div class="kpi-label">Disponibles</div>
+            <div class="kpi-value">@Model.TablesLibres</div>
+            <div class="kpi-sub">Prêtes à démarrer</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card kpi-brass">
+            <div class="kpi-label">En-Cours Estimé</div>
+            <div class="kpi-value">@Model.MontantEnCours.ToString("F2") <span class="fs-6 fw-normal text-muted">DH</span></div>
+            <div class="kpi-sub">@Model.SessionsActives.Count session(s) ouverte(s)</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="kpi-card">
+            <div class="kpi-label">Caisse du Jour</div>
+            <div class="kpi-value" style="color: var(--soft-green);">@caisseDuJour.ToString("F2") <span class="fs-6 fw-normal text-muted">DH</span></div>
+            <div class="kpi-sub">@Model.NombreFacturesJour facture(s) émise(s)</div>
+        </div>
+    </div>
+</div>
+
+<!-- Plan 2D en Grille -->
+<div class="floorplan-2d-canvas mb-5">
+    @if (etage == 1)
+    {
+        var billards = Model.Tables.Where(t => t.Type == TypeTable.Billard).ToList();
+        var cafes = Model.Tables.Where(t => t.Type == TypeTable.Cafe).ToList();
+
+        <div class="mb-5">
+            <div class="floorplan-zone-title">
+                <span>Zone Centrale · Tables de Billard</span>
+                <span class="font-monospace">@billards.Count(t => t.EstOccupee)/@billards.Count occupées</span>
+            </div>
+
+            <div class="tables-grid-2d">
+                @foreach (var table in billards)
+                {
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isOccupied = table.EstActive && table.EstOccupee && session != null;
+                    var isMaint = !table.EstActive;
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <div class="table-card-2d @(isMaint ? "table-maintenance" : isOccupied ? "table-occupee" : "table-libre")"
+                         onclick="@clickJs">
+                        <div class="d-flex justify-content-between align-items-center w-100 mb-1">
+                            <span class="fw-bold text-dark small">@table.Nom</span>
+                            @if (isMaint)
+                            {
+                                <span class="status-pill neutral">Maintenance</span>
+                            }
+                            else if (isOccupied)
+                            {
+                                <span class="status-pill busy"><span class="dot-live"></span> Occupée</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill free">Libre</span>
+                            }
+                        </div>
+
+                        <div class="draw-billiard-table">
+                            <div class="draw-pocket tl"></div>
+                            <div class="draw-pocket tr"></div>
+                            <div class="draw-pocket bl"></div>
+                            <div class="draw-pocket br"></div>
+                            <div class="draw-pocket ml"></div>
+                            <div class="draw-pocket mr"></div>
+                            <div class="draw-billiard-felt">
+                                <div class="billiard-triangle-balls">
+                                    <div class="mini-ball red"></div>
+                                    <div class="mini-ball"></div>
+                                    <div class="mini-ball blue"></div>
+                                    <div class="mini-ball black"></div>
+                                    <div class="mini-ball red"></div>
+                                    <div class="mini-ball cue-ball"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="w-100 mt-auto">
+                            @if (isMaint)
+                            {
+                                <div class="text-muted small py-2">Indisponible temporairement</div>
+                            }
+                            else if (isOccupied && session != null)
+                            {
+                                <div class="mb-2"
+                                     data-timer-start="@session.HeureDebut.ToString("o")"
+                                     data-hourly-rate="@((session.TarifHoraireApplique ?? table.TarifHoraire).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                     data-conso-reelle="@session.MontantConsommations.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                     data-depense-min="@((session.DepenseMinimaleAppliquee ?? table.DepenseMinimale).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                     data-timer-target="#timer-tab-@table.Id"
+                                     data-total-target="#total-tab-@table.Id">
+                                    <div class="timer-chip mb-2" id="timer-tab-@table.Id">00:00:00</div>
+                                    <div class="small text-muted text-truncate">
+                                        Client : <strong class="text-dark">@session.NomClient</strong>
+                                    </div>
+                                    <div class="small fw-bold font-monospace mt-1" style="color: var(--soft-green);">
+                                        Total : <span id="total-tab-@table.Id">Calcul...</span>
+                                    </div>
+                                </div>
+                                <span class="btn btn-sm btn-outline-secondary w-100">Gérer la session</span>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mb-2">
+                                    <div class="font-monospace fw-semibold text-dark">@table.TarifHoraire.ToString("F2") DH/h</div>
+                                    <div style="font-size: 0.72rem;">Minimum conso : @table.DepenseMinimale.ToString("F2") DH</div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-success w-100">Démarrer</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div>
+            <div class="floorplan-zone-title">
+                <span>Zone Périphérique · Tables Café Lounge</span>
+                <span class="font-monospace">@cafes.Count(t => t.EstOccupee)/@cafes.Count occupées</span>
+            </div>
+
+            <div class="tables-grid-2d">
+                @foreach (var table in cafes)
+                {
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isOccupied = table.EstActive && table.EstOccupee && session != null;
+                    var isMaint = !table.EstActive;
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <div class="table-card-2d @(isMaint ? "table-maintenance" : isOccupied ? "table-occupee" : "table-libre")"
+                         onclick="@clickJs">
+                        <div class="d-flex justify-content-between align-items-center w-100 mb-1">
+                            <span class="fw-bold text-dark small">@table.Nom</span>
+                            @if (isMaint)
+                            {
+                                <span class="status-pill neutral">Maintenance</span>
+                            }
+                            else if (isOccupied)
+                            {
+                                <span class="status-pill busy"><span class="dot-live"></span> Service</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill free">Libre</span>
+                            }
+                        </div>
+
+                        <div class="draw-cafe-table">
+                            <div class="draw-chair top"></div>
+                            <div class="draw-chair bottom"></div>
+                            <div class="draw-chair left"></div>
+                            <div class="draw-chair right"></div>
+                            <div class="draw-cafe-top">
+                                <div class="cafe-saucer"><div class="cafe-cup-dot"></div></div>
+                            </div>
+                        </div>
+
+                        <div class="w-100 mt-auto">
+                            @if (isMaint)
+                            {
+                                <div class="text-muted small py-2">Hors service</div>
+                            }
+                            else if (isOccupied && session != null)
+                            {
+                                <div class="small text-muted text-truncate mb-1">
+                                    Client : <strong class="text-dark">@session.NomClient</strong>
+                                </div>
+                                <div class="status-pill brass mb-2 font-monospace">
+                                    @session.MontantConsommations.ToString("F2") DH
+                                </div>
+                                <span class="btn btn-sm btn-outline-secondary w-100">Ouvrir la note</span>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mb-2" style="font-size: 0.74rem;">Consommation libre</div>
+                                <button type="button" class="btn btn-sm btn-outline-success w-100">Occuper</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        var arcades = Model.Tables.Where(t => t.Type == TypeTable.Arcade).ToList();
+        var societes = Model.Tables.Where(t => t.Type == TypeTable.Societe).ToList();
+
+        <div class="mb-5">
+            <div class="floorplan-zone-title">
+                <span>Zone Arcade · Bornes Rétro & Flippers</span>
+                <span class="font-monospace">@arcades.Count(t => t.EstOccupee)/@arcades.Count en jeu</span>
+            </div>
+
+            <div class="tables-grid-2d">
+                @foreach (var table in arcades)
+                {
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isOccupied = table.EstActive && table.EstOccupee && session != null;
+                    var isMaint = !table.EstActive;
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <div class="table-card-2d @(isMaint ? "table-maintenance" : isOccupied ? "table-occupee" : "table-libre")"
+                         onclick="@clickJs">
+                        <div class="d-flex justify-content-between align-items-center w-100 mb-1 gap-2">
+                            <span class="fw-bold text-dark small text-truncate">@table.Nom</span>
+                            @if (isMaint)
+                            {
+                                <span class="status-pill neutral">Maint.</span>
+                            }
+                            else if (isOccupied)
+                            {
+                                <span class="status-pill busy"><span class="dot-live"></span> En jeu</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill free">Dispo</span>
+                            }
+                        </div>
+
+                        <div class="draw-arcade-machine">
+                            <div class="arcade-screen">ARC</div>
+                            <div class="arcade-controls">
+                                <div class="arcade-joystick"></div>
+                                <div class="arcade-buttons">
+                                    <div class="arcade-btn-dot"></div>
+                                    <div class="arcade-btn-dot yellow"></div>
+                                    <div class="arcade-btn-dot green"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="w-100 mt-auto">
+                            @if (isMaint)
+                            {
+                                <div class="text-muted small py-2">En maintenance</div>
+                            }
+                            else if (isOccupied && session != null)
+                            {
+                                <div class="mb-2"
+                                     data-timer-start="@session.HeureDebut.ToString("o")"
+                                     data-hourly-rate="@((session.TarifHoraireApplique ?? table.TarifHoraire).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                     data-timer-target="#timer-tab-@table.Id">
+                                    <div class="timer-chip mb-1" id="timer-tab-@table.Id">00:00:00</div>
+                                    <div class="small text-muted text-truncate">Joueur : <strong class="text-dark">@session.NomClient</strong></div>
+                                </div>
+                                <span class="btn btn-sm btn-outline-secondary w-100">Gérer</span>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mb-2 font-monospace">@table.TarifHoraire.ToString("F2") DH/h</div>
+                                <button type="button" class="btn btn-sm btn-outline-success w-100">Démarrer</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div>
+            <div class="floorplan-zone-title">
+                <span>Salon Jeux de Société & Stratégie</span>
+                <span class="font-monospace">@societes.Count(t => t.EstOccupee)/@societes.Count occupées</span>
+            </div>
+
+            <div class="tables-grid-2d">
+                @foreach (var table in societes)
+                {
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isOccupied = table.EstActive && table.EstOccupee && session != null;
+                    var isMaint = !table.EstActive;
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <div class="table-card-2d @(isMaint ? "table-maintenance" : isOccupied ? "table-occupee" : "table-libre")"
+                         onclick="@clickJs">
+                        <div class="d-flex justify-content-between align-items-center w-100 mb-1 gap-2">
+                            <span class="fw-bold text-dark small text-truncate">@table.Nom</span>
+                            @if (isMaint)
+                            {
+                                <span class="status-pill neutral">Maint.</span>
+                            }
+                            else if (isOccupied)
+                            {
+                                <span class="status-pill busy"><span class="dot-live"></span> Partie</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill free">Libre</span>
+                            }
+                        </div>
+
+                        <div class="draw-societe-table">
+                            <div class="societe-board-game">
+                                <div class="board-cell-dark"></div><div></div><div class="board-cell-dark"></div><div></div>
+                                <div></div><div class="board-cell-dark"></div><div></div><div class="board-cell-dark"></div>
+                                <div class="board-cell-dark"></div><div></div><div class="board-cell-dark"></div><div></div>
+                                <div></div><div class="board-cell-dark"></div><div></div><div class="board-cell-dark"></div>
+                            </div>
+                        </div>
+
+                        <div class="w-100 mt-auto">
+                            @if (isMaint)
+                            {
+                                <div class="text-muted small py-2">En maintenance</div>
+                            }
+                            else if (isOccupied && session != null)
+                            {
+                                <div class="mb-2"
+                                     data-timer-start="@session.HeureDebut.ToString("o")"
+                                     data-hourly-rate="@((session.TarifHoraireApplique ?? table.TarifHoraire).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                     data-timer-target="#timer-tab-@table.Id">
+                                    <div class="timer-chip mb-1" id="timer-tab-@table.Id">00:00:00</div>
+                                    <div class="small text-muted text-truncate">Groupe : <strong class="text-dark">@session.NomClient</strong></div>
+                                </div>
+                                <span class="btn btn-sm btn-outline-secondary w-100">Gérer</span>
+                            }
+                            else
+                            {
+                                <div class="text-muted small mb-2 font-monospace">@table.TarifHoraire.ToString("F2") DH/h</div>
+                                <button type="button" class="btn btn-sm btn-outline-success w-100">Démarrer</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Modale de démarrage rapide -->
+<div class="modal fade" id="modaleDemarrer" tabindex="-1" aria-labelledby="modaleDemarrerLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-md);">
+            <form asp-controller="Session" asp-action="Demarrer" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="tableId" id="modalTableId" />
+
+                <div class="modal-header border-bottom py-3">
+                    <h5 class="modal-title fw-bold text-dark fs-6" id="modaleDemarrerLabel">Ouvrir une Session</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+
+                <div class="modal-body py-3">
+                    <div class="p-3 rounded mb-3" style="background-color: var(--bg-muted); border: 1px solid var(--border-color);">
+                        <div class="micro-label text-secondary">Emplacement sélectionné</div>
+                        <div class="h6 fw-bold text-dark mb-1" id="modalTableNom">Table</div>
+                        <div class="small font-monospace fw-semibold" style="color: var(--soft-green);" id="modalTableTarif">Tarif</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nomClient" class="form-label micro-label text-secondary">Nom du Client / Équipe</label>
+                        <input type="text" name="nomClient" id="nomClient" class="form-control" placeholder="Ex : Karim, Match 8-Pool..." required />
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="note" class="form-label micro-label text-secondary">Note (optionnel)</label>
+                        <textarea name="note" id="note" rows="2" class="form-control" placeholder="Précisions éventuelles..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top py-2 gap-2">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary px-4">Démarrer la Table</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function ouvrirModaleDemarrage(tableId, tableNom, tarif, minSpend) {
+            document.getElementById('modalTableId').value = tableId;
+            document.getElementById('modalTableNom').textContent = tableNom;
+            var txt = tarif > 0 ? (tarif.toFixed(2) + ' DH / heure') : 'Consommation libre (0 DH/h)';
+            if (minSpend > 0) txt += ' · Min. conso ' + minSpend.toFixed(2) + ' DH';
+            document.getElementById('modalTableTarif').textContent = txt;
+
+            var modal = new bootstrap.Modal(document.getElementById('modaleDemarrer'));
+            modal.show();
+        }
+    </script>
+}

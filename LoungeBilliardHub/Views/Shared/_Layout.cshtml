@@ -1,0 +1,233 @@
+﻿@using LoungeBilliardHub.Data
+@using LoungeBilliardHub.Models
+@using LoungeBilliardHub.Services
+@inject LoungeDbContext Db
+@{
+    var club = Db.ParametresClub.FirstOrDefault() ?? new ParametresClub();
+    var caisseAffichee = ViewBag.CaisseDuJour != null
+        ? (decimal)ViewBag.CaisseDuJour
+        : Db.Factures.Where(f => f.DateEmission >= DateTime.Today).Sum(f => (decimal?)f.Total) ?? 0m;
+
+    var bareme = Db.Tables
+        .Where(t => t.EstActive)
+        .GroupBy(t => t.Type)
+        .Select(g => new
+        {
+            Type = g.Key,
+            Tarif = g.Average(x => x.TarifHoraire),
+            Min = g.Average(x => x.DepenseMinimale)
+        })
+        .ToList();
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var activeEtage = ViewBag.EtageActif != null ? (int)ViewBag.EtageActif : 1;
+    var isPlanReel = currentAction == "PlanReel";
+    var estAdmin = User.EstAdmin();
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @club.NomClub</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/floorplan.css" asp-append-version="true" />
+
+    <script>
+        (function () {
+            var saved = localStorage.getItem('lounge-theme');
+            if (saved) {
+                document.documentElement.setAttribute('data-theme', saved);
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+</head>
+<body class="lounge-app">
+    <div class="app-container">
+        <aside class="left-sidebar">
+            <a asp-controller="Dashboard" asp-action="PlanReel" class="sidebar-brand">
+                <div class="brand-monogram">LB</div>
+                <div>
+                    <div class="brand-title">@club.NomClub</div>
+                    <div class="brand-subtitle">@club.SousTitre</div>
+                </div>
+            </a>
+
+            <div class="sidebar-cases">
+                <div class="nav-section-title">Supervision</div>
+
+                <a asp-controller="Dashboard" asp-action="PlanReel" asp-route-etage="1"
+                   class="sidebar-item highlight-plan @(isPlanReel ? "active" : "")">
+                    <span><span class="nav-dot"></span>Plan Réel 2D</span>
+                    <span class="nav-tag">2D</span>
+                </a>
+
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-etage="1"
+                   class="sidebar-item @(currentController == "Dashboard" && !isPlanReel && activeEtage == 1 ? "active" : "")">
+                    <span>1er Étage · Billard & Café</span>
+                </a>
+
+                <a asp-controller="Dashboard" asp-action="Index" asp-route-etage="2"
+                   class="sidebar-item @(currentController == "Dashboard" && !isPlanReel && activeEtage == 2 ? "active" : "")">
+                    <span>2ème Étage · Arcade & Jeux</span>
+                </a>
+
+                <div class="nav-section-title">Exploitation</div>
+
+                <a asp-controller="Produit" asp-action="Index"
+                   class="sidebar-item @(currentController == "Produit" ? "active" : "")">
+                    <span>Bar & Catalogue</span>
+                </a>
+
+                <a asp-controller="Facture" asp-action="Index"
+                   class="sidebar-item @(currentController == "Facture" ? "active" : "")">
+                    <span>Factures & Rapports</span>
+                </a>
+
+                @if (estAdmin)
+                {
+                    <div class="nav-section-title">Administration</div>
+
+                    <a asp-controller="Table" asp-action="Index"
+                       class="sidebar-item @(currentController == "Table" ? "active" : "")">
+                        <span>Tables & Tarifs</span>
+                        <span class="nav-tag">Admin</span>
+                    </a>
+
+                    <a asp-controller="Admin" asp-action="Index"
+                       class="sidebar-item @(currentController == "Admin" ? "active" : "")">
+                        <span>Comptes & Club</span>
+                        <span class="nav-tag">Admin</span>
+                    </a>
+                }
+
+                <div class="sidebar-caisse-card">
+                    <div class="sidebar-caisse-label">
+                        <span>Caisse du Jour</span>
+                        <span style="color: #c9a45c;">Encaissé</span>
+                    </div>
+                    <div class="sidebar-caisse-value">
+                        @caisseAffichee.ToString("N2") <span style="font-size: 0.78rem; font-weight: 600; color: #a8c2b7;">@club.Devise</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-bareme">
+                    <div class="sidebar-bareme-title">Barème dynamique (SQL)</div>
+                    @foreach (var item in bareme.OrderBy(b => b.Type))
+                    {
+                        var nomType = item.Type switch
+                        {
+                            TypeTable.Billard => "Billard",
+                            TypeTable.Cafe => "Café",
+                            TypeTable.Arcade => "Arcade",
+                            TypeTable.Societe => "Jeux société",
+                            _ => item.Type.ToString()
+                        };
+                        <div class="d-flex justify-content-between py-1">
+                            <span>@nomType</span>
+                            <span class="fw-semibold text-dark font-monospace">
+                                @(item.Tarif > 0 ? $"{item.Tarif:0} {club.Devise}/h" : "Conso libre")@(item.Min > 0 ? $" · min {item.Min:0}" : "")
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="pt-3 mt-3 border-top">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="sidebar-user-box">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div class="text-truncate pe-2">
+                                <div class="fw-bold text-dark" style="font-size: 0.82rem;">@User.NomComplet()</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">@(estAdmin ? "Administrateur" : "Personnel / Caisse")</div>
+                            </div>
+                            <span class="status-pill @(estAdmin ? "brass" : "neutral")">@(estAdmin ? "ADMIN" : "STAFF")</span>
+                        </div>
+                        <form asp-controller="Auth" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">Déconnexion</button>
+                        </form>
+                    </div>
+                }
+
+                <button type="button" id="themeToggleBtn" class="btn btn-sm btn-outline-secondary w-100 mb-2">
+                    <span id="themeLabel">Mode Sombre</span>
+                </button>
+
+                <div class="d-flex align-items-center justify-content-between text-muted" style="font-size: 0.7rem;">
+                    <span class="d-flex align-items-center gap-2">
+                        <span class="live-dot online"></span>
+                        <span>SQL Server connecté</span>
+                    </span>
+                    <span class="font-monospace">v3.0</span>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-dismissible fade show border-0 shadow-sm d-flex align-items-center mb-4" role="alert" style="background-color: var(--status-free-bg); color: var(--status-free); border-left: 3px solid var(--status-free) !important; border-radius: var(--radius-sm);">
+                    <div class="fw-semibold small">@TempData["Success"]</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-dismissible fade show border-0 shadow-sm d-flex align-items-center mb-4" role="alert" style="background-color: var(--status-busy-bg); color: var(--status-busy); border-left: 3px solid var(--status-busy) !important; border-radius: var(--radius-sm);">
+                    <div class="fw-semibold small">@TempData["Error"]</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            }
+
+            @if (TempData["Info"] != null)
+            {
+                <div class="alert alert-dismissible fade show border-0 shadow-sm d-flex align-items-center mb-4" role="alert" style="background-color: var(--brass-tint); color: var(--brass-hover); border-left: 3px solid var(--brass) !important; border-radius: var(--radius-sm);">
+                    <div class="fw-semibold small">@TempData["Info"]</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/timer.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var toggleBtn = document.getElementById('themeToggleBtn');
+            var themeLabel = document.getElementById('themeLabel');
+
+            function syncThemeUI(theme) {
+                if (themeLabel) {
+                    themeLabel.textContent = theme === 'dark' ? 'Passer en Mode Clair' : 'Passer en Mode Sombre';
+                }
+            }
+
+            var currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+            syncThemeUI(currentTheme);
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    var active = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', active);
+                    localStorage.setItem('lounge-theme', active);
+                    syncThemeUI(active);
+                });
+            }
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

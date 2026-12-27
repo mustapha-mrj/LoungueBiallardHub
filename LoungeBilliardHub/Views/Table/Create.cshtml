@@ -1,0 +1,71 @@
+@model LoungeBilliardHub.Models.Table
+@{
+    ViewData["Title"] = "Nouvelle Table";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <div class="micro-label">ADMINISTRATION DES ESPACES</div>
+                <h1 class="h5 fw-bold text-dark mb-0">Ajouter un Emplacement</h1>
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Retour</a>
+        </div>
+
+        <div class="surface-card">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-4">
+                        <label asp-for="NumeroTable" class="form-label micro-label text-secondary">Numéro</label>
+                        <input asp-for="NumeroTable" type="number" class="form-control" required />
+                        <span asp-validation-for="NumeroTable" class="text-danger small"></span>
+                    </div>
+                    <div class="col-8">
+                        <label asp-for="Nom" class="form-label micro-label text-secondary">Nom</label>
+                        <input asp-for="Nom" class="form-control" placeholder="Ex : Billard VIP 13" required />
+                        <span asp-validation-for="Nom" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label asp-for="Type" class="form-label micro-label text-secondary">Catégorie</label>
+                        <select asp-for="Type" asp-items="Html.GetEnumSelectList<TypeTable>()" class="form-select"></select>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Etage" class="form-label micro-label text-secondary">Étage</label>
+                        <select asp-for="Etage" class="form-select">
+                            <option value="1">1er Étage (Billards & Café)</option>
+                            <option value="2">2ème Étage (Arcade & Société)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <label asp-for="TarifHoraire" class="form-label micro-label text-secondary">Tarif Horaire (DH/h)</label>
+                        <input asp-for="TarifHoraire" type="number" step="0.5" min="0" class="form-control" />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="DepenseMinimale" class="form-label micro-label text-secondary">Min. Consommation (DH)</label>
+                        <input asp-for="DepenseMinimale" type="number" step="0.5" min="0" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="EstActive" class="form-check-input" />
+                    <label asp-for="EstActive" class="form-check-label small fw-semibold">Emplacement actif (disponible au démarrage)</label>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a asp-action="Index" class="btn btn-outline-secondary">Annuler</a>
+                    <button type="submit" class="btn btn-primary px-4">Créer la Table</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

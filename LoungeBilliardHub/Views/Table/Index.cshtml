@@ -1,0 +1,124 @@
+@model IEnumerable<LoungeBilliardHub.Models.Table>
+@{
+    ViewData["Title"] = "Gestion des Tables & Tarifs";
+    int? etageFiltre = ViewBag.EtageFiltre as int?;
+    TypeTable? typeFiltre = ViewBag.TypeFiltre as TypeTable?;
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <div class="micro-label mb-1">ADMINISTRATION DES ESPACES</div>
+        <div class="d-flex align-items-center gap-2">
+            <h1 class="h4 fw-bold text-dark mb-0">Tables & Tarifs</h1>
+            <span class="status-pill brass">@Model.Count() emplacements</span>
+        </div>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Nouvelle Table</a>
+</div>
+
+<!-- Mise à jour tarifaire groupée par catégorie -->
+<div class="surface-card mb-4">
+    <div class="micro-label mb-2">TARIFICATION GROUPÉE PAR CATÉGORIE (SQL UPDATE)</div>
+    <form asp-action="AppliquerTarifCategorie" method="post" class="row g-2 align-items-end">
+        @Html.AntiForgeryToken()
+        <div class="col-12 col-md-3">
+            <label class="form-label micro-label text-secondary">Type d'espace</label>
+            <select name="type" class="form-select">
+                <option value="Billard">Tables de Billard</option>
+                <option value="Cafe">Tables Café</option>
+                <option value="Arcade">Bornes Arcade</option>
+                <option value="Societe">Jeux de Société</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label micro-label text-secondary">Tarif Horaire (DH/h)</label>
+            <input type="number" name="tarifHoraire" value="40" min="0" step="1" class="form-control" required />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label micro-label text-secondary">Dépense Minimale (DH)</label>
+            <input type="number" name="depenseMinimale" value="20" min="0" step="1" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-3">
+            <button type="submit" class="btn btn-brass w-100">Appliquer au groupe</button>
+        </div>
+    </form>
+</div>
+
+<!-- Filtres -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="etage-switcher">
+        <a asp-action="Index" asp-route-type="@typeFiltre" class="etage-btn @(etageFiltre == null ? "active" : "")">Tous les étages</a>
+        <a asp-action="Index" asp-route-etage="1" asp-route-type="@typeFiltre" class="etage-btn @(etageFiltre == 1 ? "active" : "")">1er Étage</a>
+        <a asp-action="Index" asp-route-etage="2" asp-route-type="@typeFiltre" class="etage-btn @(etageFiltre == 2 ? "active" : "")">2ème Étage</a>
+    </div>
+
+    <div class="etage-switcher">
+        <a asp-action="Index" asp-route-etage="@etageFiltre" class="etage-btn @(typeFiltre == null ? "active" : "")">Tous</a>
+        <a asp-action="Index" asp-route-etage="@etageFiltre" asp-route-type="Billard" class="etage-btn @(typeFiltre == TypeTable.Billard ? "active" : "")">Billard</a>
+        <a asp-action="Index" asp-route-etage="@etageFiltre" asp-route-type="Cafe" class="etage-btn @(typeFiltre == TypeTable.Cafe ? "active" : "")">Café</a>
+        <a asp-action="Index" asp-route-etage="@etageFiltre" asp-route-type="Arcade" class="etage-btn @(typeFiltre == TypeTable.Arcade ? "active" : "")">Arcade</a>
+        <a asp-action="Index" asp-route-etage="@etageFiltre" asp-route-type="Societe" class="etage-btn @(typeFiltre == TypeTable.Societe ? "active" : "")">Société</a>
+    </div>
+</div>
+
+<div class="surface-card p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Nom</th>
+                    <th>Type</th>
+                    <th class="text-center">Étage</th>
+                    <th class="text-end">Tarif Horaire</th>
+                    <th class="text-end">Min. Conso</th>
+                    <th class="text-center">État</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td class="font-monospace fw-bold">@t.NumeroTable</td>
+                        <td class="fw-semibold text-dark">@t.Nom</td>
+                        <td><span class="status-pill neutral">@t.LibelleType</span></td>
+                        <td class="text-center font-monospace">Étage @t.Etage</td>
+                        <td class="text-end font-monospace">@t.TarifHoraire.ToString("F2") DH/h</td>
+                        <td class="text-end font-monospace">@t.DepenseMinimale.ToString("F2") DH</td>
+                        <td class="text-center">
+                            @if (!t.EstActive)
+                            {
+                                <span class="status-pill neutral">Maintenance</span>
+                            }
+                            else if (t.EstOccupee)
+                            {
+                                <span class="status-pill busy">Occupée</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill free">En service</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-2">
+                                <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-outline-secondary btn-sm">Modifier</a>
+                                <form asp-action="BasculerMaintenance" asp-route-id="@t.Id" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-brass btn-sm">
+                                        @(t.EstActive ? "Maintenance" : "Réactiver")
+                                    </button>
+                                </form>
+                                <form asp-action="Delete" asp-route-id="@t.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Supprimer cette table ?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Supprimer</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

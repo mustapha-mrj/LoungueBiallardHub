@@ -1,0 +1,452 @@
+@model LoungeBilliardHub.Controllers.PlanReelViewModel
+@{
+    var etageActif = Model.EtageActif;
+    ViewData["Title"] = "Plan Réel 2D des Étages";
+    decimal caisseDuJour = ViewBag.CaisseDuJour != null ? (decimal)ViewBag.CaisseDuJour : 0m;
+}
+
+<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-4">
+    <div>
+        <div class="micro-label mb-1">VUE ARCHITECTURALE SPATIALE</div>
+        <h1 class="h4 fw-bold text-dark mb-1">Plan Réel 2D des Étages</h1>
+        <p class="text-muted small mb-0">Cliquez sur une table libre pour ouvrir une session ou sur une table occupée pour accéder à sa note.</p>
+    </div>
+
+    <div class="etage-switcher">
+        <a asp-action="PlanReel" asp-route-etage="1" class="etage-btn @(etageActif == 1 ? "active" : "")">1er Étage</a>
+        <a asp-action="PlanReel" asp-route-etage="2" class="etage-btn @(etageActif == 2 ? "active" : "")">2ème Étage</a>
+        <a asp-action="PlanReel" asp-route-etage="0" class="etage-btn @(etageActif == 0 ? "active" : "")">Vue Jumelée</a>
+    </div>
+</div>
+
+<!-- Légende sobre (zéro icône ludique) -->
+<div class="architect-legend">
+    <div class="legend-item">
+        <span class="legend-color-box" style="background-color: #166547;"></span>
+        <span class="text-dark">Disponible</span>
+    </div>
+    <div class="legend-item">
+        <span class="legend-color-box" style="background-color: #a63a3a;"></span>
+        <span class="text-dark">Occupée (chronomètre actif)</span>
+    </div>
+    <div class="legend-item">
+        <span class="legend-color-box" style="background-color: #8c9a94;"></span>
+        <span>Maintenance</span>
+    </div>
+    <div class="legend-item">
+        <span class="legend-color-box" style="background-color: #b58d3d; border-radius: 50%;"></span>
+        <span>Tables Café (conso libre)</span>
+    </div>
+    <div class="legend-item ms-auto font-monospace" style="color: var(--soft-green);">
+        Caisse du jour : @caisseDuJour.ToString("F2") DH
+    </div>
+</div>
+
+<div class="architect-floor-wrapper mb-5">
+    @if (etageActif == 1 || etageActif == 0)
+    {
+        var billards = Model.TablesEtage1.Where(t => t.Type == TypeTable.Billard).OrderBy(t => t.NumeroTable).ToList();
+        var tarifBillardRef = billards.FirstOrDefault()?.TarifHoraire ?? 40m;
+        var minBillardRef = billards.FirstOrDefault()?.DepenseMinimale ?? 20m;
+
+        <div class="mb-5">
+            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                <div class="fw-bold text-dark fs-6 d-flex align-items-center gap-2">
+                    <span class="status-pill free">Étage 1</span>
+                    <span>Rez-de-Chaussée · Billards & Salon Café</span>
+                </div>
+                <div class="small text-muted font-monospace">
+                    @Model.OccupeesEtage1 / @Model.TotalTablesEtage1 occupée(s)
+                </div>
+            </div>
+
+            <svg class="architect-svg-map" viewBox="0 0 1200 820" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="floorWoodPattern" width="40" height="20" patternUnits="userSpaceOnUse">
+                        <rect width="40" height="20" fill="#f7f4ed" stroke="#ece6da" stroke-width="0.75" />
+                        <line x1="20" y1="0" x2="20" y2="20" stroke="#ece6da" stroke-width="0.75" />
+                    </pattern>
+                    <radialGradient id="centralCarpet" cx="50%" cy="50%" r="60%">
+                        <stop offset="0%" stop-color="#eff6f2" />
+                        <stop offset="100%" stop-color="#e3efe8" />
+                    </radialGradient>
+                    <radialGradient id="billiardFeltGrad" cx="50%" cy="50%" r="60%">
+                        <stop offset="0%" stop-color="#1b6b46" />
+                        <stop offset="100%" stop-color="#0e3d28" />
+                    </radialGradient>
+                    <filter id="softDropShadow" x="-10%" y="-10%" width="130%" height="130%">
+                        <feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity="0.08" flood-color="#141d1a" />
+                    </filter>
+                    <filter id="glowGreen" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="0" stdDeviation="4" flood-opacity="0.35" flood-color="#166547" />
+                    </filter>
+                    <filter id="glowRed" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="0" stdDeviation="5" flood-opacity="0.45" flood-color="#a63a3a" />
+                    </filter>
+                </defs>
+
+                <!-- Sol du bâtiment -->
+                <rect x="15" y="15" width="1170" height="790" rx="18" fill="url(#floorWoodPattern)" stroke="#c7bfb0" stroke-width="3" />
+                <rect x="15" y="15" width="1170" height="790" rx="18" fill="none" stroke="#8c8375" stroke-width="5" />
+
+                <!-- Entrée principale -->
+                <rect x="520" y="800" width="160" height="10" fill="#b58d3d" opacity="0.9" rx="2" />
+                @Html.Raw("<text x=\"600\" y=\"794\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"10.5\" font-weight=\"800\" fill=\"#6d521e\" letter-spacing=\"1.2\" text-anchor=\"middle\">ENTRÉE PRINCIPALE</text>")
+
+                <!-- Zone Centrale Billard -->
+                <rect x="180" y="100" width="840" height="600" rx="14" fill="url(#centralCarpet)" stroke="#b7d9c6" stroke-width="1.5" stroke-dasharray="6,4" />
+                @Html.Raw($"<text x=\"600\" y=\"125\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"11.5\" font-weight=\"800\" fill=\"#0f4c3a\" letter-spacing=\"2\" text-anchor=\"middle\">ARÈNE CENTRALE DES BILLARDS ({tarifBillardRef:0} DH/H · MIN {minBillardRef:0} DH)</text>")
+
+                <!-- Grand Comptoir Bar & Caisse -->
+                <g filter="url(#softDropShadow)">
+                    <rect x="940" y="35" width="220" height="55" rx="8" fill="#5c3d2e" stroke="#b58d3d" stroke-width="2" />
+                    @Html.Raw("<text x=\"1050\" y=\"67\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#f5f1e8\" letter-spacing=\"1\" text-anchor=\"middle\">COMPTOIR BAR & CAISSE</text>")
+                    <circle cx="970" cy="105" r="9.5" fill="#8c6d56" stroke="#4a3125" stroke-width="1.5" />
+                    <circle cx="1020" cy="105" r="9.5" fill="#8c6d56" stroke="#4a3125" stroke-width="1.5" />
+                    <circle cx="1070" cy="105" r="9.5" fill="#8c6d56" stroke="#4a3125" stroke-width="1.5" />
+                    <circle cx="1120" cy="105" r="9.5" fill="#8c6d56" stroke="#4a3125" stroke-width="1.5" />
+                </g>
+
+                <!-- Escalier vers Étage 2 -->
+                <g filter="url(#softDropShadow)">
+                    <rect x="35" y="35" width="130" height="70" rx="6" fill="#e6e1d7" stroke="#9e9587" stroke-width="1.5" />
+                    <line x1="35" y1="52" x2="165" y2="52" stroke="#c7bfb0" stroke-width="1.5" />
+                    <line x1="35" y1="70" x2="165" y2="70" stroke="#c7bfb0" stroke-width="1.5" />
+                    <line x1="35" y1="88" x2="165" y2="88" stroke="#c7bfb0" stroke-width="1.5" />
+                    @Html.Raw("<text x=\"100\" y=\"48\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#454e4a\" letter-spacing=\"0.8\" text-anchor=\"middle\">ESCALIER ÉTAGE 2</text>")
+                </g>
+
+                <!-- Racks de queues de billard -->
+                <rect x="22" y="280" width="8" height="140" rx="3" fill="#5c3d2e" />
+                @Html.Raw("<text x=\"26\" y=\"350\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"7.5\" font-weight=\"700\" fill=\"#f5f1e8\" transform=\"rotate(-90 26 350)\" text-anchor=\"middle\">RACK QUEUES</text>")
+                <rect x="1170" y="280" width="8" height="140" rx="3" fill="#5c3d2e" />
+                @Html.Raw("<text x=\"1174\" y=\"350\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"7.5\" font-weight=\"700\" fill=\"#f5f1e8\" transform=\"rotate(90 1174 350)\" text-anchor=\"middle\">RACK QUEUES</text>")
+
+                <!-- 12 TABLES DE BILLARD -->
+                @{
+                    int bWidth = 160, bHeight = 95, startX = 220, startY = 155, stepX = 195, stepY = 175;
+                }
+
+                @for (int index = 0; index < billards.Count && index < 12; index++)
+                {
+                    var table = billards[index];
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isMaint = !table.EstActive;
+                    var isOccupied = !isMaint && table.EstOccupee && session != null;
+
+                    int col = index % 4;
+                    int row = index / 4;
+                    int bx = startX + (col * stepX);
+                    int by = startY + (row * stepY);
+
+                    var filterClass = isMaint ? "" : isOccupied ? "url(#glowRed)" : "url(#glowGreen)";
+                    var strokeStatus = isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547";
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <g class="svg-table-item @(isMaint ? "is-maintenance" : isOccupied ? "is-occupied" : "is-free")" onclick="@clickJs">
+                        <rect x="@(bx - 3)" y="@(by - 3)" width="@(bWidth + 6)" height="@(bHeight + 6)" rx="13" fill="none" stroke="@strokeStatus" stroke-width="@(isOccupied ? "2.5" : "1.5")" filter="@filterClass" />
+
+                        <!-- Cadre noyer -->
+                        <rect x="@bx" y="@by" width="@bWidth" height="@bHeight" rx="9" fill="#6d4c3d" stroke="#462f25" stroke-width="2" />
+
+                        <!-- 4 Coins laiton brossé -->
+                        <rect x="@bx" y="@by" width="11" height="11" rx="3" fill="#c9a45c" />
+                        <rect x="@(bx + bWidth - 11)" y="@by" width="11" height="11" rx="3" fill="#c9a45c" />
+                        <rect x="@bx" y="@(by + bHeight - 11)" width="11" height="11" rx="3" fill="#c9a45c" />
+                        <rect x="@(bx + bWidth - 11)" y="@(by + bHeight - 11)" width="11" height="11" rx="3" fill="#c9a45c" />
+
+                        <rect x="@(bx + 8)" y="@(by + 8)" width="@(bWidth - 16)" height="@(bHeight - 16)" rx="5" fill="#3a251c" />
+                        <rect x="@(bx + 12)" y="@(by + 12)" width="@(bWidth - 24)" height="@(bHeight - 24)" rx="4" fill="url(#billiardFeltGrad)" />
+
+                        <circle cx="@(bx + bWidth - 45)" cy="@(by + (bHeight / 2))" r="2" fill="#e7d29c" />
+                        <line x1="@(bx + 40)" y1="@(by + 12)" x2="@(bx + 40)" y2="@(by + bHeight - 12)" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="2,2" />
+
+                        <!-- 6 Poches cuir -->
+                        <circle cx="@(bx + 11)" cy="@(by + 11)" r="6.5" fill="#141210" stroke="#4a433d" stroke-width="1" />
+                        <circle cx="@(bx + bWidth - 11)" cy="@(by + 11)" r="6.5" fill="#141210" stroke="#4a433d" stroke-width="1" />
+                        <circle cx="@(bx + 11)" cy="@(by + bHeight - 11)" r="6.5" fill="#141210" stroke="#4a433d" stroke-width="1" />
+                        <circle cx="@(bx + bWidth - 11)" cy="@(by + bHeight - 11)" r="6.5" fill="#141210" stroke="#4a433d" stroke-width="1" />
+                        <circle cx="@(bx + (bWidth / 2))" cy="@(by + 10)" r="6" fill="#141210" stroke="#4a433d" stroke-width="1" />
+                        <circle cx="@(bx + (bWidth / 2))" cy="@(by + bHeight - 10)" r="6" fill="#141210" stroke="#4a433d" stroke-width="1" />
+
+                        <!-- Billes au spot -->
+                        <g transform="translate(@(bx + bWidth - 48), @(by + (bHeight / 2) - 8)) scale(0.9)">
+                            <circle cx="10" cy="8" r="3" fill="#b83b3b" />
+                            <circle cx="5" cy="5" r="3" fill="#c9a45c" />
+                            <circle cx="5" cy="11" r="3" fill="#25587a" />
+                            <circle cx="0" cy="2" r="3" fill="#5b4875" />
+                            <circle cx="0" cy="8" r="3" fill="#141414" />
+                            <circle cx="0" cy="14" r="3" fill="#a65a2a" />
+                            <circle cx="-65" cy="8" r="3.5" fill="#f8f6f0" stroke="#cbd5e1" stroke-width="0.5" />
+                        </g>
+
+                        <!-- Lampe suspendue -->
+                        <line x1="@(bx + 35)" y1="@(by - 6)" x2="@(bx + bWidth - 35)" y2="@(by - 6)" stroke="#b58d3d" stroke-width="1.5" />
+                        <rect x="@(bx + (bWidth / 2) - 24)" y="@(by - 9)" width="48" height="5" rx="2" fill="#2b3833" />
+
+                        <!-- Étiquette d'état -->
+                        <rect x="@(bx + 18)" y="@(by + 20)" width="@(bWidth - 36)" height="55" rx="6" fill="rgba(11, 20, 17, 0.86)" />
+                        @Html.Raw($"<text x=\"{bx + (bWidth / 2)}\" y=\"{by + 37}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"11.5\" font-weight=\"800\" fill=\"#f5f1e8\" text-anchor=\"middle\">{table.Nom}</text>")
+
+                        @if (isMaint)
+                        {
+                            @Html.Raw($"<text x=\"{bx + (bWidth / 2)}\" y=\"{by + 57}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#cbd5e1\" text-anchor=\"middle\">MAINTENANCE</text>")
+                        }
+                        else if (isOccupied && session != null)
+                        {
+                            var clientNom = System.Net.WebUtility.HtmlEncode(session.NomClient ?? "Occupée");
+                            @Html.Raw($"<text x=\"{bx + (bWidth / 2)}\" y=\"{by + 52}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"9\" font-weight=\"600\" fill=\"#f0a0a0\" text-anchor=\"middle\">{clientNom}</text>")
+                            @Html.Raw($"<text x=\"{bx + (bWidth / 2)}\" y=\"{by + 67}\" font-family=\"'JetBrains Mono', monospace\" font-size=\"10\" font-weight=\"700\" fill=\"#c9a45c\" text-anchor=\"middle\" id=\"svg-timer-{table.Id}\" data-timer-start=\"{session.HeureDebut:o}\" data-timer-target=\"#svg-timer-{table.Id}\">00:00:00</text>")
+                        }
+                        else
+                        {
+                            @Html.Raw($"<text x=\"{bx + (bWidth / 2)}\" y=\"{by + 54}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"9.5\" font-weight=\"700\" fill=\"#7dd3a8\" text-anchor=\"middle\">DISPONIBLE</text>")
+                            @Html.Raw($"<text x=\"{bx + (bWidth / 2)}\" y=\"{by + 67}\" font-family=\"'JetBrains Mono', monospace\" font-size=\"8.5\" fill=\"#cbd5e1\" text-anchor=\"middle\">{table.TarifHoraire:0} DH/h (Min {table.DepenseMinimale:0})</text>")
+                        }
+                    </g>
+                }
+
+                <!-- 20 TABLES DE CAFÉ AVEC 4 CHAISES -->
+                @{
+                    var cafes = Model.TablesEtage1.Where(t => t.Type == TypeTable.Cafe).OrderBy(t => t.NumeroTable).ToList();
+                    var cafeCoords = new List<(int x, int y)>
+                    {
+                        (75, 170), (75, 270), (75, 370), (75, 470), (75, 570), (75, 670),
+                        (220, 745), (340, 745), (440, 745), (740, 745),
+                        (840, 745), (960, 745), (1080, 745),
+                        (1100, 200), (1100, 320), (1100, 440), (1100, 560),
+                        (320, 55), (460, 55), (600, 55)
+                    };
+                }
+
+                @for (int index = 0; index < cafes.Count && index < cafeCoords.Count; index++)
+                {
+                    var table = cafes[index];
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isMaint = !table.EstActive;
+                    var isOccupied = !isMaint && table.EstOccupee && session != null;
+                    var (cx, cy) = cafeCoords[index];
+
+                    var strokeStatus = isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547";
+                    var fillChair = isOccupied ? "#f3cfcf" : "#e3ddd2";
+                    var strokeChair = isOccupied ? "#a63a3a" : "#968c7d";
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <g class="svg-table-item @(isMaint ? "is-maintenance" : isOccupied ? "is-occupied" : "is-free")" onclick="@clickJs">
+                        <rect x="@(cx - 10)" y="@(cy - 30)" width="20" height="8" rx="3" fill="@fillChair" stroke="@strokeChair" stroke-width="1.2" />
+                        <path d="M @(cx - 12) @(cy - 30) Q @cx @(cy - 35) @(cx + 12) @(cy - 30)" fill="none" stroke="@strokeChair" stroke-width="1.6" />
+                        <rect x="@(cx - 10)" y="@(cy + 22)" width="20" height="8" rx="3" fill="@fillChair" stroke="@strokeChair" stroke-width="1.2" />
+                        <path d="M @(cx - 12) @(cy + 30) Q @cx @(cy + 35) @(cx + 12) @(cy + 30)" fill="none" stroke="@strokeChair" stroke-width="1.6" />
+                        <rect x="@(cx - 30)" y="@(cy - 10)" width="8" height="20" rx="3" fill="@fillChair" stroke="@strokeChair" stroke-width="1.2" />
+                        <path d="M @(cx - 30) @(cy - 12) Q @(cx - 35) @cy @(cx - 30) @(cy + 12)" fill="none" stroke="@strokeChair" stroke-width="1.6" />
+                        <rect x="@(cx + 22)" y="@(cy - 10)" width="8" height="20" rx="3" fill="@fillChair" stroke="@strokeChair" stroke-width="1.2" />
+                        <path d="M @(cx + 30) @(cy - 12) Q @(cx + 35) @cy @(cx + 30) @(cy + 12)" fill="none" stroke="@strokeChair" stroke-width="1.6" />
+
+                        <circle cx="@cx" cy="@cy" r="22" fill="#fdfcf9" stroke="@strokeStatus" stroke-width="2" filter="url(#softDropShadow)" />
+                        <circle cx="@cx" cy="@cy" r="19" fill="#f5f1e8" stroke="#ddd6c9" stroke-width="1" />
+                        <circle cx="@cx" cy="@cy" r="4" fill="#5c3d2e" />
+
+                        @Html.Raw($"<text x=\"{cx}\" y=\"{cy - 8}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"7.5\" font-weight=\"700\" fill=\"#454e4a\" text-anchor=\"middle\">{table.Nom}</text>")
+                        @Html.Raw($"<text x=\"{cx}\" y=\"{cy + 42}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"8\" font-weight=\"700\" fill=\"{(isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547")}\" text-anchor=\"middle\">{(isMaint ? "Maint." : isOccupied ? "Occupée" : "Libre")}</text>")
+                    </g>
+                }
+            </svg>
+        </div>
+    }
+
+    @if (etageActif == 2 || etageActif == 0)
+    {
+        var arcades = Model.TablesEtage2.Where(t => t.Type == TypeTable.Arcade).OrderBy(t => t.NumeroTable).ToList();
+        var societes = Model.TablesEtage2.Where(t => t.Type == TypeTable.Societe).OrderBy(t => t.NumeroTable).ToList();
+        var tarifArcadeRef = arcades.FirstOrDefault()?.TarifHoraire ?? 30m;
+        var tarifSocieteRef = societes.FirstOrDefault()?.TarifHoraire ?? 25m;
+
+        <div class="mb-4">
+            <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                <div class="fw-bold text-dark fs-6 d-flex align-items-center gap-2">
+                    <span class="status-pill brass">Étage 2</span>
+                    <span>Mezzanine · Arcade & Salon Jeux de Société</span>
+                </div>
+                <div class="small text-muted font-monospace">
+                    @Model.OccupeesEtage2 / @Model.TotalTablesEtage2 occupée(s)
+                </div>
+            </div>
+
+            <svg class="architect-svg-map" viewBox="0 0 1200 820" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <pattern id="floorTilePattern2" width="50" height="50" patternUnits="userSpaceOnUse">
+                        <rect width="50" height="50" fill="#f5f3ee" stroke="#e9e4da" stroke-width="1" />
+                    </pattern>
+                </defs>
+
+                <rect x="15" y="15" width="1170" height="790" rx="18" fill="url(#floorTilePattern2)" stroke="#c7bfb0" stroke-width="3" />
+                <rect x="15" y="15" width="1170" height="790" rx="18" fill="none" stroke="#8c8375" stroke-width="4" />
+
+                <!-- Escalier -->
+                <g filter="url(#softDropShadow)">
+                    <rect x="35" y="35" width="130" height="70" rx="6" fill="#e6e1d7" stroke="#9e9587" stroke-width="1.5" />
+                    <line x1="35" y1="52" x2="165" y2="52" stroke="#c7bfb0" stroke-width="1.5" />
+                    <line x1="35" y1="70" x2="165" y2="70" stroke="#c7bfb0" stroke-width="1.5" />
+                    <line x1="35" y1="88" x2="165" y2="88" stroke="#c7bfb0" stroke-width="1.5" />
+                    @Html.Raw("<text x=\"100\" y=\"48\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"9.5\" font-weight=\"800\" fill=\"#454e4a\" text-anchor=\"middle\">ESCALIER ÉTAGE 1</text>")
+                </g>
+
+                <!-- Buvette -->
+                <rect x="940" y="35" width="220" height="55" rx="8" fill="#0e3b2c" stroke="#b58d3d" stroke-width="1.8" />
+                @Html.Raw("<text x=\"1050\" y=\"67\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#f5f1e8\" letter-spacing=\"1\" text-anchor=\"middle\">COMPTOIR MEZZANINE</text>")
+
+                <rect x="60" y="130" width="480" height="35" rx="8" fill="#e4efe9" stroke="#b8d8c8" stroke-width="1" />
+                @Html.Raw($"<text x=\"300\" y=\"152\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#0f4c3a\" letter-spacing=\"1.2\" text-anchor=\"middle\">ESPACE ARCADE & FLIPPERS ({tarifArcadeRef:0} DH/H)</text>")
+
+                <rect x="620" y="130" width="520" height="35" rx="8" fill="#f5eee0" stroke="#e2cfa8" stroke-width="1" />
+                @Html.Raw($"<text x=\"880\" y=\"152\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"11\" font-weight=\"800\" fill=\"#8a6825\" letter-spacing=\"1.2\" text-anchor=\"middle\">SALON JEUX DE SOCIÉTÉ ({tarifSocieteRef:0} DH/H)</text>")
+
+                <!-- 8 BORNES D'ARCADE -->
+                @for (int i = 0; i < arcades.Count && i < 8; i++)
+                {
+                    var table = arcades[i];
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isMaint = !table.EstActive;
+                    var isOccupied = !isMaint && table.EstOccupee && session != null;
+
+                    int col = i % 2;
+                    int row = i / 2;
+                    int ax = 100 + (col * 220);
+                    int ay = 200 + (row * 145);
+
+                    var strokeStatus = isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547";
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <g class="svg-table-item @(isMaint ? "is-maintenance" : isOccupied ? "is-occupied" : "is-free")" onclick="@clickJs">
+                        <circle cx="@(ax + 55)" cy="@(ay + 105)" r="12" fill="@(isOccupied ? "#f3cfcf" : "#e3ddd2")" stroke="@strokeStatus" stroke-width="1.6" />
+                        <circle cx="@(ax + 55)" cy="@(ay + 105)" r="7" fill="#fdfcf9" />
+
+                        <rect x="@ax" y="@ay" width="110" height="85" rx="9" fill="#161f1c" stroke="@strokeStatus" stroke-width="2" filter="url(#softDropShadow)" />
+                        <rect x="@(ax + 10)" y="@(ay + 6)" width="90" height="14" rx="4" fill="#0e3b2c" stroke="#c9a45c" stroke-width="0.8" />
+                        @Html.Raw($"<text x=\"{ax + 55}\" y=\"{ay + 16}\" font-family=\"'JetBrains Mono', monospace\" font-size=\"8\" font-weight=\"700\" fill=\"#c9a45c\" text-anchor=\"middle\">ARCADE</text>")
+
+                        <rect x="@(ax + 14)" y="@(ay + 25)" width="82" height="28" rx="4" fill="#0b1411" stroke="#365c4d" stroke-width="1.2" />
+                        @Html.Raw($"<text x=\"{ax + 55}\" y=\"{ay + 42}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"7.5\" font-weight=\"700\" fill=\"#f5f1e8\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(table.Nom)}</text>")
+
+                        <rect x="@(ax + 12)" y="@(ay + 58)" width="86" height="20" rx="3" fill="#23322c" />
+                        <circle cx="@(ax + 28)" cy="@(ay + 68)" r="5" fill="#b83b3b" />
+                        <circle cx="@(ax + 54)" cy="@(ay + 65)" r="2.8" fill="#c9a45c" />
+                        <circle cx="@(ax + 66)" cy="@(ay + 65)" r="2.8" fill="#3ea079" />
+                        <circle cx="@(ax + 78)" cy="@(ay + 65)" r="2.8" fill="#e5dfd3" />
+                        <circle cx="@(ax + 54)" cy="@(ay + 72)" r="2.8" fill="#c9a45c" />
+                        <circle cx="@(ax + 66)" cy="@(ay + 72)" r="2.8" fill="#3ea079" />
+                        <circle cx="@(ax + 78)" cy="@(ay + 72)" r="2.8" fill="#e5dfd3" />
+
+                        @Html.Raw($"<text x=\"{ax + 55}\" y=\"{ay + 129}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"8.5\" font-weight=\"700\" fill=\"{(isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547")}\" text-anchor=\"middle\">{(isMaint ? "MAINTENANCE" : isOccupied ? "EN JEU" : "DISPONIBLE")}</text>")
+                    </g>
+                }
+
+                <!-- 8 TABLES JEUX DE SOCIÉTÉ -->
+                @for (int i = 0; i < societes.Count && i < 8; i++)
+                {
+                    var table = societes[i];
+                    var session = Model.SessionsActives.FirstOrDefault(s => s.TableId == table.Id);
+                    var isMaint = !table.EstActive;
+                    var isOccupied = !isMaint && table.EstOccupee && session != null;
+
+                    int col = i % 2;
+                    int row = i / 2;
+                    int sx = 660 + (col * 240);
+                    int sy = 200 + (row * 145);
+
+                    var strokeStatus = isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547";
+                    var fillChair = isOccupied ? "#f3cfcf" : "#e3ddd2";
+                    var clickJs = isMaint
+                        ? ""
+                        : isOccupied
+                            ? $"window.location.href='/session/details/{session!.Id}'"
+                            : $"ouvrirModaleDemarrage({table.Id}, '{table.Nom.Replace("'", "\\'")}', {table.TarifHoraire.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {table.DepenseMinimale.ToString(System.Globalization.CultureInfo.InvariantCulture)})";
+
+                    <g class="svg-table-item @(isMaint ? "is-maintenance" : isOccupied ? "is-occupied" : "is-free")" onclick="@clickJs">
+                        <rect x="@(sx + 35)" y="@(sy - 15)" width="30" height="9" rx="3" fill="@fillChair" stroke="#968c7d" stroke-width="1.2" />
+                        <rect x="@(sx + 35)" y="@(sy + 86)" width="30" height="9" rx="3" fill="@fillChair" stroke="#968c7d" stroke-width="1.2" />
+                        <rect x="@(sx - 15)" y="@(sy + 25)" width="9" height="30" rx="3" fill="@fillChair" stroke="#968c7d" stroke-width="1.2" />
+                        <rect x="@(sx + 106)" y="@(sy + 25)" width="9" height="30" rx="3" fill="@fillChair" stroke="#968c7d" stroke-width="1.2" />
+
+                        <rect x="@sx" y="@sy" width="100" height="80" rx="10" fill="#efe7d8" stroke="@strokeStatus" stroke-width="2" filter="url(#softDropShadow)" />
+                        <rect x="@(sx + 5)" y="@(sy + 5)" width="90" height="70" rx="7" fill="#e5d9c4" stroke="#d0be9f" stroke-width="1" />
+
+                        <rect x="@(sx + 30)" y="@(sy + 16)" width="40" height="32" rx="4" fill="#fdfcf9" stroke="#5c3d2e" stroke-width="1.2" />
+                        <rect x="@(sx + 34)" y="@(sy + 20)" width="16" height="12" fill="#0f4c3a" opacity="0.75" />
+                        <rect x="@(sx + 50)" y="@(sy + 32)" width="16" height="12" fill="#0f4c3a" opacity="0.75" />
+
+                        @Html.Raw($"<text x=\"{sx + 50}\" y=\"{sy + 63}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"7.2\" font-weight=\"700\" fill=\"#3b2a20\" text-anchor=\"middle\">{System.Net.WebUtility.HtmlEncode(table.Nom)}</text>")
+                        @Html.Raw($"<text x=\"{sx + 50}\" y=\"{sy + 106}\" font-family=\"'Plus Jakarta Sans', sans-serif\" font-size=\"8.5\" font-weight=\"700\" fill=\"{(isMaint ? "#8c9a94" : isOccupied ? "#a63a3a" : "#166547")}\" text-anchor=\"middle\">{(isMaint ? "MAINTENANCE" : isOccupied ? "EN COURS" : "DISPONIBLE")}</text>")
+                    </g>
+                }
+            </svg>
+        </div>
+    }
+</div>
+
+<!-- Modale de démarrage -->
+<div class="modal fade" id="modaleDemarrer" tabindex="-1" aria-labelledby="modaleDemarrerLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-md);">
+            <form asp-controller="Session" asp-action="Demarrer" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="tableId" id="modalTableId" />
+
+                <div class="modal-header border-bottom py-3">
+                    <h5 class="modal-title fw-bold text-dark fs-6" id="modaleDemarrerLabel">Ouvrir une Session</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+
+                <div class="modal-body py-3">
+                    <div class="p-3 rounded mb-3" style="background-color: var(--bg-muted); border: 1px solid var(--border-color);">
+                        <div class="micro-label text-secondary">Emplacement sélectionné</div>
+                        <div class="h6 fw-bold text-dark mb-1" id="modalTableNom">Table</div>
+                        <div class="small font-monospace fw-semibold" style="color: var(--soft-green);" id="modalTableTarif">Tarif</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="nomClient" class="form-label micro-label text-secondary">Nom du Client / Équipe</label>
+                        <input type="text" name="nomClient" id="nomClient" class="form-control" placeholder="Ex : Karim, Match Amical..." required />
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="note" class="form-label micro-label text-secondary">Note (optionnel)</label>
+                        <textarea name="note" id="note" rows="2" class="form-control" placeholder="Précisions éventuelles..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top py-2 gap-2">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary px-4">Démarrer la Table</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function ouvrirModaleDemarrage(tableId, tableNom, tarif, minSpend) {
+            document.getElementById('modalTableId').value = tableId;
+            document.getElementById('modalTableNom').textContent = tableNom;
+            var txt = tarif > 0 ? (tarif.toFixed(2) + ' DH / heure') : 'Consommation libre (0 DH/h)';
+            if (minSpend > 0) txt += ' · Min. conso ' + minSpend.toFixed(2) + ' DH';
+            document.getElementById('modalTableTarif').textContent = txt;
+
+            var modal = new bootstrap.Modal(document.getElementById('modaleDemarrer'));
+            modal.show();
+        }
+    </script>
+}

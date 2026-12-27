@@ -1,0 +1,364 @@
+@model LoungeBilliardHub.Controllers.SessionDetailsViewModel
+@{
+    var session = Model.Session;
+    var table = session.Table;
+    var club = Model.Club;
+    var isTerminee = session.EstTerminee;
+    ViewData["Title"] = $"Session - {table?.Nom ?? $"Table {session.TableId}"}";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4 no-print">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-controller="Dashboard" asp-action="PlanReel" asp-route-etage="@(table?.Etage ?? 1)" class="btn btn-outline-secondary btn-sm">
+            Plan Réel 2D
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" asp-route-etage="@(table?.Etage ?? 1)" class="btn btn-outline-secondary btn-sm">
+            Grille @(table?.Etage ?? 1)er Étage
+        </a>
+        <a asp-controller="Facture" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            Historique Factures
+        </a>
+    </div>
+
+    <div>
+        @if (isTerminee)
+        {
+            <span class="status-pill free py-1 px-3">Clôturée & Encaissée</span>
+        }
+        else
+        {
+            <span class="status-pill busy py-1 px-3"><span class="live-dot"></span> Session en Cours</span>
+        }
+    </div>
+</div>
+
+@if (isTerminee && session.Facture != null)
+{
+    var f = session.Facture;
+    <div class="pos-receipt">
+        <div class="pos-receipt-header">
+            <div class="pos-receipt-brand">@club.NomClub</div>
+            <div class="text-secondary small">@club.SousTitre</div>
+            @if (!string.IsNullOrWhiteSpace(club.Adresse) || !string.IsNullOrWhiteSpace(club.Telephone))
+            {
+                <div class="text-muted" style="font-size: 0.74rem;">@club.Adresse · @club.Telephone</div>
+            }
+            <div class="mt-2 text-secondary font-monospace" style="font-size: 0.8rem;">
+                Facture N° <strong class="text-dark">@f.NumeroFacture</strong> · @f.DateEmission.ToString("dd/MM/yyyy HH:mm")
+            </div>
+        </div>
+
+        <div class="row g-2 mb-3 small">
+            <div class="col-6">
+                <div class="text-secondary">Emplacement</div>
+                <strong class="text-dark">@f.TableNom (@f.TypeTableLibelle)</strong>
+            </div>
+            <div class="col-6 text-end">
+                <div class="text-secondary">Client</div>
+                <strong class="text-dark">@f.NomClient</strong>
+            </div>
+            <div class="col-6 mt-2">
+                <div class="text-secondary">Période</div>
+                <span class="font-monospace">@f.HeureDebut.ToString("HH:mm") — @f.HeureFin.ToString("HH:mm")</span>
+            </div>
+            <div class="col-6 text-end mt-2">
+                <div class="text-secondary">Durée facturée</div>
+                <strong class="font-monospace">@($"{(int)f.DureeFacturee.TotalHours:D2}h {f.DureeFacturee.Minutes:D2}m")</strong>
+            </div>
+            <div class="col-6 mt-2">
+                <div class="text-secondary">Mode de paiement</div>
+                <strong class="text-dark">@f.ModePaiement</strong>
+            </div>
+            @if (f.EncaisseePar != null)
+            {
+                <div class="col-6 text-end mt-2">
+                    <div class="text-secondary">Encaissée par</div>
+                    <strong class="text-dark">@f.EncaisseePar.NomComplet</strong>
+                </div>
+            }
+        </div>
+
+        <table class="table table-sm align-middle my-3 border-top border-bottom">
+            <thead>
+                <tr>
+                    <th>Désignation</th>
+                    <th class="text-center">Qté / Durée</th>
+                    <th class="text-end">Tarif Unit.</th>
+                    <th class="text-end">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (f.TarifHoraire > 0)
+                {
+                    <tr>
+                        <td>
+                            <strong>Temps de jeu</strong><br />
+                            <small class="text-secondary">Arrondi à la minute supérieure</small>
+                        </td>
+                        <td class="text-center font-monospace">@f.DureeMinutes min</td>
+                        <td class="text-end font-monospace">@f.TarifHoraire.ToString("F2") @club.Devise/h</td>
+                        <td class="text-end fw-bold font-monospace">@f.MontantTemps.ToString("F2") @club.Devise</td>
+                    </tr>
+                }
+
+                @foreach (var item in f.LignesConsommations)
+                {
+                    <tr>
+                        <td>@item.NomProduit</td>
+                        <td class="text-center font-monospace">x@item.Quantite</td>
+                        <td class="text-end font-monospace">@item.PrixUnitaire.ToString("F2") @club.Devise</td>
+                        <td class="text-end font-monospace">@item.Total.ToString("F2") @club.Devise</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="pos-receipt-total-box small">
+            <div class="d-flex justify-content-between mb-1">
+                <span class="text-secondary">Sous-total Temps</span>
+                <span class="font-monospace">@f.MontantTemps.ToString("F2") @club.Devise</span>
+            </div>
+            <div class="d-flex justify-content-between mb-1">
+                <span class="text-secondary">Consommations Servies</span>
+                <span class="font-monospace">@f.MontantConsommations.ToString("F2") @club.Devise</span>
+            </div>
+            @if (f.DepenseMinimale > 0)
+            {
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-secondary">Dépense Minimale Requise</span>
+                    <span class="font-monospace">@f.DepenseMinimale.ToString("F2") @club.Devise</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1 fw-semibold text-secondary">
+                    <span>Ajustement (Minimum Spend)</span>
+                    <span class="font-monospace">+@f.Ajustement.ToString("F2") @club.Devise</span>
+                </div>
+            }
+            <div class="d-flex justify-content-between pt-2 border-top fs-5 fw-bold text-dark mt-2">
+                <span>TOTAL ENCAISSÉ</span>
+                <span class="font-monospace" style="color: var(--emerald);">@f.Total.ToString("F2") @club.Devise</span>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(club.MessageRecu))
+        {
+            <div class="text-center text-muted small mb-3">@club.MessageRecu</div>
+        }
+
+        <div class="d-flex justify-content-center gap-2 no-print pt-2">
+            <button onclick="window.print()" class="btn btn-primary px-4">Imprimer le Reçu</button>
+            <a asp-controller="Dashboard" asp-action="PlanReel" class="btn btn-outline-secondary">Retour au Plan 2D</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-12 col-lg-5">
+            <div class="surface-card h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
+                    <div>
+                        <span class="status-pill neutral mb-1">@table?.LibelleType</span>
+                        <h2 class="h5 fw-bold text-dark mb-0">@table?.Nom</h2>
+                        <div class="small text-secondary">Client : <strong class="text-dark">@session.NomClient</strong></div>
+                        @if (!string.IsNullOrWhiteSpace(session.Note))
+                        {
+                            <div class="small text-muted mt-1">Note : @session.Note</div>
+                        }
+                    </div>
+                    <div class="text-end">
+                        <div class="micro-label text-secondary">Tarif</div>
+                        <div class="fw-bold text-dark font-monospace">
+                            @((session.TarifHoraireApplique ?? table?.TarifHoraire ?? 0m) > 0
+                                ? $"{(session.TarifHoraireApplique ?? table!.TarifHoraire):F2} {club.Devise}/h"
+                                : "Conso libre")
+                        </div>
+                    </div>
+                </div>
+
+                @if ((session.TarifHoraireApplique ?? table?.TarifHoraire ?? 0m) > 0)
+                {
+                    <div class="felt-banner text-center my-2"
+                         data-timer-start="@session.HeureDebut.ToString("o")"
+                         data-hourly-rate="@((session.TarifHoraireApplique ?? table!.TarifHoraire).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                         data-conso-reelle="@Model.ConsommationReelle.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                         data-depense-min="@((session.DepenseMinimaleAppliquee ?? table!.DepenseMinimale).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                         data-timer-target="#big-timer"
+                         data-cost-target="#live-temps-cost"
+                         data-total-target="#live-total-net">
+                        <div class="micro-label mb-1" style="color: #a8c2b7;">DURÉE DE JEU EN COURS</div>
+                        <div class="timer-tag-display my-1" id="big-timer">00:00:00</div>
+                        <div class="small mt-1" style="color: #a8c2b7;">
+                            Ouverte à <strong style="color: #f5f1e8;">@session.HeureDebut.ToString("HH:mm:ss")</strong>
+                            @if (session.Utilisateur != null)
+                            {
+                                <span> · par @session.Utilisateur.NomComplet</span>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="felt-banner text-center my-2">
+                        <div class="micro-label mb-1" style="color: #c9a45c;">SALON CAFÉ</div>
+                        <div class="h5 fw-bold mb-1" style="color: #f5f1e8;">Facturation à la consommation</div>
+                        <div class="small" style="color: #a8c2b7;">Ouverte à @session.HeureDebut.ToString("HH:mm")</div>
+                    </div>
+                }
+
+                <div class="p-3 rounded my-3" style="background-color: var(--bg-muted); border: 1px solid var(--border-color);">
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-secondary">Temps de jeu calculé</span>
+                        <strong class="text-dark font-monospace" id="live-temps-cost">@Model.MontantTemps.ToString("F2") @club.Devise</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-secondary">Consommations servies</span>
+                        <strong class="text-dark font-monospace">@Model.ConsommationReelle.ToString("F2") @club.Devise</strong>
+                    </div>
+                    @if ((session.DepenseMinimaleAppliquee ?? table?.DepenseMinimale ?? 0m) > 0)
+                    {
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">Plancher minimum</span>
+                            <span class="font-monospace">@((session.DepenseMinimaleAppliquee ?? table!.DepenseMinimale).ToString("F2")) @club.Devise</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small text-secondary">
+                            <span>Ajustement prévu</span>
+                            <span class="font-monospace">+@Model.Ajustement.ToString("F2") @club.Devise</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between pt-2 border-top fw-bold fs-5 text-dark mt-2">
+                        <span>TOTAL PROVISOIRE</span>
+                        <span class="font-monospace" style="color: var(--emerald);" id="live-total-net">@Model.TotalNet.ToString("F2") @club.Devise</span>
+                    </div>
+                </div>
+
+                <!-- Clôture avec choix du mode de paiement -->
+                <div class="mt-auto pt-2">
+                    <form asp-action="Cloturer" asp-route-id="@session.Id" method="post"
+                          onsubmit="return confirm('Confirmer la clôture de la table et l\'émission définitive de la facture ?');">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label for="modePaiement" class="form-label micro-label text-secondary">Mode d'encaissement</label>
+                            <select name="modePaiement" id="modePaiement" class="form-select">
+                                <option value="Espèces">Espèces</option>
+                                <option value="Carte bancaire">Carte bancaire</option>
+                                <option value="Virement">Virement</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-danger btn-lg w-100">
+                            Clôturer & Émettre la Facture
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+            <div class="surface-card h-100 d-flex flex-column">
+                <div class="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
+                    <div>
+                        <div class="micro-label">NOTE DE TABLE</div>
+                        <h3 class="h6 fw-bold text-dark mb-0">Consommations Servies</h3>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modaleAjouterConso">
+                        + Ajouter un article
+                    </button>
+                </div>
+
+                <div class="table-responsive flex-grow-1">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th class="text-center">Qté</th>
+                                <th class="text-end">Prix Unit.</th>
+                                <th class="text-end">Total</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!session.LignesCommande.Any())
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center py-5 text-secondary">
+                                        Aucun article servi sur cette table.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var ligne in session.LignesCommande)
+                                {
+                                    <tr>
+                                        <td><div class="fw-semibold text-dark">@ligne.NomProduit</div></td>
+                                        <td class="text-center font-monospace">@ligne.Quantite</td>
+                                        <td class="text-end font-monospace">@ligne.PrixUnitaire.ToString("F2") @club.Devise</td>
+                                        <td class="text-end fw-bold font-monospace">@ligne.Total.ToString("F2") @club.Devise</td>
+                                        <td class="text-end">
+                                            <form asp-action="RetirerConsommation" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Retirer cet article et restituer le stock ?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="sessionId" value="@session.Id" />
+                                                <input type="hidden" name="ligneId" value="@ligne.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Retirer</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (session.LignesCommande.Any())
+                {
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-3">
+                        <span class="text-secondary small">@session.LignesCommande.Sum(l => l.Quantite) article(s)</span>
+                        <div class="fw-bold text-dark">
+                            Total consommations : <span class="font-monospace">@Model.ConsommationReelle.ToString("F2") @club.Devise</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Ajout de Consommation -->
+    <div class="modal fade" id="modaleAjouterConso" tabindex="-1" aria-labelledby="modaleAjouterConsoLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-md);">
+                <form asp-action="AjouterConsommation" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="sessionId" value="@session.Id" />
+
+                    <div class="modal-header border-bottom py-3">
+                        <h5 class="modal-title fw-bold text-dark fs-6" id="modaleAjouterConsoLabel">Ajouter une Consommation</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+
+                    <div class="modal-body py-3">
+                        <div class="mb-3">
+                            <label for="produitId" class="form-label micro-label text-secondary">Article du Bar</label>
+                            <select name="produitId" id="produitId" class="form-select" required>
+                                <option value="">-- Sélectionner un article --</option>
+                                @foreach (var prod in Model.ProduitsDisponibles)
+                                {
+                                    <option value="@prod.Id">@prod.Nom · @prod.Prix.ToString("F2") @club.Devise (Stock : @prod.QuantiteStock)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="quantite" class="form-label micro-label text-secondary">Quantité</label>
+                            <input type="number" name="quantite" id="quantite" value="1" min="1" max="100" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-top py-2 gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary px-4">Valider la Commande</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

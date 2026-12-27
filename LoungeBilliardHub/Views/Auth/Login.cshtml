@@ -1,0 +1,98 @@
+@{
+    Layout = null;
+    var club = ViewBag.Club as LoungeBilliardHub.Models.ParametresClub ?? new LoungeBilliardHub.Models.ParametresClub();
+    var mode = (ViewBag.Mode as string) ?? "admin";
+    var estAdmin = mode == "admin";
+}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Connexion - @club.NomClub</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/floorplan.css" asp-append-version="true" />
+</head>
+<body class="lounge-app auth-page">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-diamonds">
+                <div class="auth-diamond"></div>
+                <div class="auth-diamond"></div>
+                <div class="auth-diamond"></div>
+            </div>
+            <div class="brand-monogram mx-auto mb-2" style="width: 52px; height: 52px; font-size: 1.15rem; border-radius: 50%;">LB</div>
+            <div class="fw-bold text-uppercase" style="letter-spacing: 0.14em; font-size: 1.05rem;">@club.NomClub</div>
+            <div class="small mt-1" style="color: #a8c2b7;">@club.SousTitre</div>
+        </div>
+
+        <div class="p-4">
+            <div class="etage-switcher w-100 mb-3">
+                <a asp-action="Login" asp-route-mode="admin" asp-route-returnUrl="@ViewBag.ReturnUrl"
+                   class="etage-btn flex-grow-1 @(estAdmin ? "active" : "")">
+                    Administrateur
+                </a>
+                <a asp-action="Login" asp-route-mode="staff" asp-route-returnUrl="@ViewBag.ReturnUrl"
+                   class="etage-btn flex-grow-1 @(!estAdmin ? "active" : "")">
+                    Personnel / Caisse
+                </a>
+            </div>
+
+            @if (ViewBag.Erreur != null)
+            {
+                <div class="p-2 px-3 rounded mb-3 small fw-semibold" style="background-color: var(--soft-red-bg); color: var(--soft-red); border: 1px solid var(--soft-red-border);">
+                    @ViewBag.Erreur
+                </div>
+            }
+
+            @if (TempData["Info"] != null)
+            {
+                <div class="p-2 px-3 rounded mb-3 small fw-semibold" style="background-color: var(--brass-tint); color: var(--brass-hover); border: 1px solid var(--brass-border);">
+                    @TempData["Info"]
+                </div>
+            }
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="mode" value="@mode" />
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                <div class="mb-3">
+                    <label for="email" class="form-label micro-label text-secondary">Adresse email</label>
+                    <input type="email" name="email" id="email" class="form-control"
+                           placeholder="@(estAdmin ? "admin@lounge.ma" : "caissier@lounge.ma")" required autofocus />
+                </div>
+
+                <div class="mb-4">
+                    <label for="motDePasse" class="form-label micro-label text-secondary">Mot de passe</label>
+                    <input type="password" name="motDePasse" id="motDePasse" class="form-control"
+                           placeholder="Votre mot de passe" required />
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn @(estAdmin ? "btn-brass" : "btn-primary") btn-lg">
+                        @(estAdmin ? "Connexion Administrateur" : "Connexion Personnel")
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="remplirDemo()">
+                        @(estAdmin ? "Remplir le compte Admin démo" : "Remplir le compte Caissier démo")
+                    </button>
+                </div>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top text-muted" style="font-size: 0.74rem;">
+                <div>Admin : <span class="font-monospace">admin@lounge.ma</span> / <span class="font-monospace">admin123</span></div>
+                <div>Caissier : <span class="font-monospace">caissier@lounge.ma</span> / <span class="font-monospace">caissier123</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function remplirDemo() {
+            var isAdmin = '@mode' === 'admin';
+            document.getElementById('email').value = isAdmin ? 'admin@lounge.ma' : 'caissier@lounge.ma';
+            document.getElementById('motDePasse').value = isAdmin ? 'admin123' : 'caissier123';
+        }
+    </script>
+</body>
+</html>

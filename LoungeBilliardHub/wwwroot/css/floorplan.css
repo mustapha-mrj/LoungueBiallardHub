@@ -1,0 +1,1252 @@
+/* ==========================================================================
+   Lounge & Billiard Hub - Executive Billiard Lounge Theme & 2D Floorplan
+   Feutre émeraude, laiton brossé, parchemin ivoire, charbon mat.
+   Boutons harmonisés, typographie sobre, zéro icône ludique.
+   ========================================================================== */
+
+:root {
+    --bg-page: #f3f0e9;
+    --bg-surface: #fdfcf9;
+    --bg-surface-hover: #ebe6dc;
+    --bg-muted: #f4f1ea;
+    --border-color: #ddd6c9;
+    --border-soft: #ddd6c9;
+    --border-subtle: #eae4d9;
+
+    /* Palette Signature Billard Mature */
+    --emerald: #0f4c3a;
+    --emerald-hover: #0b3a2c;
+    --emerald-felt: #0e3b2c;
+    --emerald-felt-border: #25614c;
+    --emerald-tint: #e4efe9;
+    --emerald-border: #b8d8c8;
+
+    --brass: #b58d3d;
+    --brass-hover: #9a7630;
+    --brass-tint: #f5eee0;
+    --brass-border: #e2cfa8;
+
+    /* Typographie */
+    --text-primary: #141d1a;
+    --text-secondary: #53615b;
+    --text-muted: #66756f;
+    --text-tertiary: #8c9a94;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Couleurs fonctionnelles sobres */
+    --soft-green: #166547;
+    --soft-green-bg: #e7f3ec;
+    --soft-green-border: #b7d9c6;
+    --status-free: #166547;
+    --status-free-bg: #e7f3ec;
+
+    --soft-red: #a63a3a;
+    --soft-red-bg: #f8e8e8;
+    --soft-red-border: #e5baba;
+    --status-busy: #a63a3a;
+    --status-busy-bg: #f8e8e8;
+
+    --soft-amber: #a66d24;
+    --soft-amber-bg: #f8efe0;
+    --soft-amber-border: #e6cca3;
+
+    --soft-purple: #5b4875;
+    --soft-purple-bg: #f1edf7;
+    --soft-purple-border: #d7cce8;
+
+    --soft-wood: #c8b6a6;
+    --soft-wood-dark: #6d4c3d;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-card: 14px;
+    --radius-pill: 9999px;
+
+    --shadow-subtle: 0 1px 2px rgba(20, 29, 26, 0.04);
+    --shadow-sm: 0 2px 8px rgba(20, 29, 26, 0.06);
+    --shadow-md: 0 6px 18px rgba(20, 29, 26, 0.09);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body.lounge-app {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums, .font-monospace {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.micro-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--brass);
+}
+
+/* --------------------------------------------------------------------------
+   App Layout (Sidebar + Contenu Principal)
+   -------------------------------------------------------------------------- */
+.app-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+.left-sidebar {
+    width: 280px;
+    min-width: 280px;
+    background-color: var(--bg-surface);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+.left-sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+.left-sidebar::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+.main-content {
+    flex: 1;
+    padding: 2rem 2.25rem;
+    overflow-x: hidden;
+    max-width: 1500px;
+}
+
+@media (max-width: 991px) {
+    .app-container {
+        flex-direction: column;
+    }
+    .left-sidebar {
+        width: 100%;
+        min-width: 100%;
+        height: auto;
+        position: relative;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        padding: 1rem 1.25rem;
+    }
+    .main-content {
+        padding: 1.25rem;
+    }
+}
+
+/* Brand Header (Emblème Laiton sur Feutre) */
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 1.1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    text-decoration: none;
+    color: var(--text-primary);
+}
+
+.brand-monogram {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: var(--emerald-felt);
+    border: 1.5px solid var(--brass);
+    color: #c9a45c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+}
+
+.brand-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.brand-subtitle {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.nav-section-title {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-tertiary);
+    margin: 0.75rem 0.5rem 0.35rem 0.5rem;
+}
+
+.sidebar-cases {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    flex-grow: 1;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 38px;
+    padding: 0 0.85rem;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.sidebar-item:hover {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-primary);
+}
+
+.sidebar-item.active {
+    background-color: var(--emerald-tint);
+    color: var(--emerald);
+    border-color: var(--emerald-border);
+    font-weight: 700;
+}
+
+.sidebar-item.highlight-plan {
+    background-color: var(--emerald-felt);
+    border-color: var(--emerald-felt-border);
+    color: #f5f1e8;
+}
+
+.sidebar-item.highlight-plan:hover {
+    background-color: var(--emerald-hover);
+    color: #ffffff;
+}
+
+.sidebar-item.highlight-plan.active {
+    box-shadow: inset 3px 0 0 #c9a45c;
+    color: #ffffff;
+}
+
+.nav-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--brass);
+    display: inline-block;
+    margin-right: 0.55rem;
+    flex-shrink: 0;
+}
+
+.sidebar-item.highlight-plan .nav-dot {
+    background-color: #c9a45c;
+}
+
+.nav-tag {
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background-color: rgba(201, 164, 92, 0.18);
+    color: #c9a45c;
+}
+
+/* Caisse & Barème dans la Sidebar */
+.sidebar-caisse-card {
+    background-color: var(--emerald-felt);
+    border: 1px solid var(--emerald-felt-border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    margin-top: 0.9rem;
+    color: #f5f1e8;
+}
+
+.sidebar-caisse-label {
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #a8c2b7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sidebar-caisse-value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #c9a45c;
+    font-family: var(--font-mono);
+    margin-top: 0.25rem;
+}
+
+.sidebar-bareme {
+    padding: 0.7rem 0.85rem;
+    margin-top: 0.65rem;
+    border-radius: 10px;
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-color);
+    font-size: 0.73rem;
+    color: var(--text-secondary);
+}
+
+.sidebar-bareme-title {
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-primary);
+    margin-bottom: 0.4rem;
+}
+
+.sidebar-user-box {
+    padding: 0.7rem 0.8rem;
+    border-radius: 10px;
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-color);
+    margin-bottom: 0.65rem;
+}
+
+/* --------------------------------------------------------------------------
+   Boutons Harmonisés (Hauteur, alignement et contraste uniformes)
+   -------------------------------------------------------------------------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    height: 38px;
+    padding: 0 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+    border-width: 1px;
+}
+
+.btn-sm {
+    height: 32px;
+    padding: 0 0.75rem;
+    font-size: 0.78rem;
+    border-radius: 7px;
+}
+
+.btn-lg {
+    height: 44px;
+    padding: 0 1.25rem;
+    font-size: 0.9rem;
+}
+
+.btn-primary, .btn-success {
+    background-color: var(--emerald);
+    border-color: var(--emerald);
+    color: #fdfcf9;
+}
+
+.btn-primary:hover, .btn-success:hover,
+.btn-primary:focus, .btn-success:focus {
+    background-color: var(--emerald-hover);
+    border-color: var(--emerald-hover);
+    color: #ffffff;
+}
+
+.btn-brass {
+    background-color: var(--brass);
+    border-color: var(--brass);
+    color: #0e1714;
+    font-weight: 700;
+}
+
+.btn-brass:hover {
+    background-color: var(--brass-hover);
+    border-color: var(--brass-hover);
+    color: #ffffff;
+}
+
+.btn-outline-brass {
+    background-color: var(--brass-tint);
+    border-color: var(--brass-border);
+    color: var(--brass-hover);
+}
+
+.btn-outline-brass:hover {
+    background-color: var(--brass);
+    border-color: var(--brass);
+    color: #0e1714;
+}
+
+.btn-dark {
+    background-color: #141d1a;
+    border-color: #141d1a;
+    color: #fdfcf9;
+}
+
+.btn-dark:hover {
+    background-color: #23322d;
+    border-color: #23322d;
+    color: #ffffff;
+}
+
+.btn-danger {
+    background-color: var(--soft-red);
+    border-color: var(--soft-red);
+    color: #ffffff;
+}
+
+.btn-danger:hover {
+    background-color: #8b2e2e;
+    border-color: #8b2e2e;
+    color: #ffffff;
+}
+
+.btn-outline-danger {
+    background-color: var(--soft-red-bg);
+    border-color: var(--soft-red-border);
+    color: var(--soft-red);
+}
+
+.btn-outline-danger:hover {
+    background-color: var(--soft-red);
+    border-color: var(--soft-red);
+    color: #ffffff;
+}
+
+.btn-outline-success {
+    background-color: var(--emerald-tint);
+    border-color: var(--emerald-border);
+    color: var(--emerald);
+}
+
+.btn-outline-success:hover {
+    background-color: var(--emerald);
+    border-color: var(--emerald);
+    color: #fdfcf9;
+}
+
+.btn-outline-secondary, .btn-outline-dark, .btn-light {
+    background-color: var(--bg-surface);
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+.btn-outline-secondary:hover, .btn-outline-dark:hover, .btn-light:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--text-tertiary);
+    color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   Segmented Floor Switcher (Rail usiné)
+   -------------------------------------------------------------------------- */
+.etage-switcher {
+    display: inline-flex;
+    background-color: var(--bg-surface-hover);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.etage-btn {
+    height: 34px;
+    padding: 0 0.95rem;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.etage-btn:hover {
+    color: var(--text-primary);
+}
+
+.etage-btn.active {
+    background-color: var(--emerald);
+    color: #fdfcf9;
+    font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Cartes Indicateurs (KPI sobres à filet supérieur)
+   -------------------------------------------------------------------------- */
+.kpi-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--emerald);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    box-shadow: var(--shadow-subtle);
+    height: 100%;
+}
+
+.kpi-card.kpi-busy { border-top-color: var(--soft-red); }
+.kpi-card.kpi-free { border-top-color: var(--soft-green); }
+.kpi-card.kpi-brass { border-top-color: var(--brass); }
+
+.kpi-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+}
+
+.kpi-value {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    line-height: 1.2;
+}
+
+.kpi-sub {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
+.surface-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 1.35rem;
+    box-shadow: var(--shadow-subtle);
+}
+
+.felt-banner {
+    background-color: var(--emerald-felt);
+    border: 1px solid var(--emerald-felt-border);
+    border-radius: var(--radius-card);
+    padding: 1.25rem 1.5rem;
+    color: #f5f1e8;
+}
+
+/* --------------------------------------------------------------------------
+   DESSINS 2D RÉELS DANS LE DASHBOARD (GRILLE) - Conservés & Affinés
+   -------------------------------------------------------------------------- */
+.floorplan-2d-canvas {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-subtle);
+}
+
+.floorplan-zone-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tables-grid-2d {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+    gap: 1rem;
+}
+
+.table-card-2d {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    position: relative;
+    box-shadow: var(--shadow-subtle);
+}
+
+.table-card-2d:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.table-card-2d.table-libre {
+    border-color: var(--emerald-border);
+}
+
+.table-card-2d.table-libre:hover {
+    border-color: var(--emerald);
+}
+
+.table-card-2d.table-occupee {
+    border-color: var(--soft-red-border);
+    background: linear-gradient(180deg, var(--bg-surface) 60%, var(--soft-red-bg) 100%);
+}
+
+.table-card-2d.table-occupee:hover {
+    border-color: var(--soft-red);
+}
+
+.table-card-2d.table-maintenance {
+    opacity: 0.6;
+    cursor: not-allowed;
+    border-style: dashed;
+}
+
+/* 1. DESSIN 2D : BILLARD (Noyer, laiton, tapis vert Simonis, 6 poches, billes) */
+.draw-billiard-table {
+    width: 170px;
+    height: 96px;
+    background-color: var(--soft-wood);
+    border: 6px solid #5c3d2e;
+    border-radius: 9px;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.08);
+    margin: 0.65rem 0 0.85rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.draw-billiard-felt {
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    background: radial-gradient(circle at center, #1b6b46 0%, #0e3d28 100%);
+    border-radius: 4px;
+    position: relative;
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.draw-pocket {
+    width: 9px;
+    height: 9px;
+    background-color: #161412;
+    border: 1px solid #c9a45c;
+    border-radius: 50%;
+    position: absolute;
+}
+.draw-pocket.tl { top: -5px; left: -5px; }
+.draw-pocket.tr { top: -5px; right: -5px; }
+.draw-pocket.bl { bottom: -5px; left: -5px; }
+.draw-pocket.br { bottom: -5px; right: -5px; }
+.draw-pocket.ml { top: calc(50% - 4.5px); left: -5px; }
+.draw-pocket.mr { top: calc(50% - 4.5px); right: -5px; }
+
+.billiard-triangle-balls {
+    display: flex;
+    flex-wrap: wrap;
+    width: 22px;
+    justify-content: center;
+    gap: 1.5px;
+}
+.mini-ball {
+    width: 5.5px;
+    height: 5.5px;
+    border-radius: 50%;
+    background-color: #d4a644;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.mini-ball.cue-ball { background-color: #f8f6f0; margin-left: 14px; }
+.mini-ball.red { background-color: #b83b3b; }
+.mini-ball.blue { background-color: #25587a; }
+.mini-ball.black { background-color: #121212; }
+
+/* 2. DESSIN 2D : TABLE DE CAFÉ RONDE + 4 CHAISES (zéro icône, soucoupe géométrique) */
+.draw-cafe-table {
+    width: 88px;
+    height: 88px;
+    position: relative;
+    margin: 0.65rem 0 0.85rem 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.draw-cafe-top {
+    width: 62px;
+    height: 62px;
+    background: radial-gradient(circle at center, #fdfcf9 0%, #e5dfd3 100%);
+    border: 2px solid #b58d3d;
+    border-radius: 50%;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+.cafe-saucer {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid #b58d3d;
+    background-color: #f8f5ef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cafe-cup-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #5c3d2e;
+}
+
+.draw-chair {
+    width: 18px;
+    height: 7px;
+    background-color: #8c7b6b;
+    border-radius: 3px;
+    position: absolute;
+    z-index: 1;
+}
+.draw-chair.top { top: 0; }
+.draw-chair.bottom { bottom: 0; }
+.draw-chair.left { left: 0; width: 7px; height: 18px; }
+.draw-chair.right { right: 0; width: 7px; height: 18px; }
+
+/* 3. DESSIN 2D : BORNE D'ARCADE (sobre, sans icône joystick) */
+.draw-arcade-machine {
+    width: 108px;
+    height: 88px;
+    background-color: #161f1c;
+    border: 2px solid #2d3f38;
+    border-radius: 10px;
+    position: relative;
+    margin: 0.65rem 0 0.85rem 0;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+}
+
+.arcade-screen {
+    width: 82px;
+    height: 40px;
+    background: linear-gradient(180deg, #0e3b2c 0%, #092118 100%);
+    border: 1.5px solid #c9a45c;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #c9a45c;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.arcade-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+}
+
+.arcade-joystick {
+    width: 9px;
+    height: 9px;
+    background-color: #b83b3b;
+    border-radius: 50%;
+}
+
+.arcade-buttons {
+    display: flex;
+    gap: 4px;
+}
+
+.arcade-btn-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: #c9a45c;
+}
+.arcade-btn-dot.yellow { background-color: #3ea079; }
+.arcade-btn-dot.green { background-color: #e5dfd3; }
+
+/* 4. DESSIN 2D : TABLE DE JEUX DE SOCIÉTÉ (plateau damier CSS pur) */
+.draw-societe-table {
+    width: 96px;
+    height: 86px;
+    background-color: #d9cbb8;
+    border: 2.5px solid #6d4c3d;
+    border-radius: 10px;
+    position: relative;
+    margin: 0.65rem 0 0.85rem 0;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.societe-board-game {
+    width: 48px;
+    height: 48px;
+    border: 1.5px solid #5c3d2e;
+    border-radius: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    overflow: hidden;
+    background-color: #fdfcf9;
+}
+
+.board-cell-dark {
+    background-color: #0f4c3a;
+}
+
+/* --------------------------------------------------------------------------
+   Badges, Chronomètres et Indicateurs
+   -------------------------------------------------------------------------- */
+.badge-soft-green, .badge-soft-red, .badge-soft-amber, .badge-soft-purple, .badge-soft-gray, .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 700;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.badge-soft-green, .status-pill.free {
+    background-color: var(--soft-green-bg);
+    color: var(--soft-green);
+    border-color: var(--soft-green-border);
+}
+
+.badge-soft-red, .status-pill.busy {
+    background-color: var(--soft-red-bg);
+    color: var(--soft-red);
+    border-color: var(--soft-red-border);
+}
+
+.badge-soft-amber, .status-pill.brass {
+    background-color: var(--brass-tint);
+    color: var(--brass-hover);
+    border-color: var(--brass-border);
+}
+
+.badge-soft-purple {
+    background-color: var(--soft-purple-bg);
+    color: var(--soft-purple);
+    border-color: var(--soft-purple-border);
+}
+
+.badge-soft-gray, .status-pill.neutral {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+}
+
+.timer-chip {
+    background-color: var(--emerald-felt);
+    border: 1px solid var(--emerald-felt-border);
+    color: #c9a45c;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.timer-tag-display {
+    font-family: var(--font-mono);
+    font-size: 2.35rem;
+    font-weight: 800;
+    color: #c9a45c;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+}
+
+.dot-live, .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--soft-red);
+    display: inline-block;
+    animation: gentle-pulse 2s infinite ease-in-out;
+}
+
+.live-dot.online {
+    background-color: var(--soft-green);
+}
+
+@keyframes gentle-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.65; }
+}
+
+/* --------------------------------------------------------------------------
+   PLAN RÉEL 2D D'ARCHITECTE (SVG)
+   -------------------------------------------------------------------------- */
+.architect-floor-wrapper {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 1.35rem;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow-x: auto;
+}
+
+.architect-svg-map {
+    width: 100%;
+    min-width: 960px;
+    height: auto;
+    display: block;
+    user-select: none;
+}
+
+.svg-table-item {
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.svg-table-item:hover {
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
+}
+
+.svg-table-item.is-maintenance {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.architect-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0.75rem 1.15rem;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    margin-bottom: 1.25rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+}
+
+.legend-color-box {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+}
+
+/* Reçu POS imprimable */
+.receipt-printable, .pos-receipt {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-top: 4px solid var(--emerald-felt);
+    border-radius: var(--radius-card);
+    padding: 2rem;
+    box-shadow: var(--shadow-sm);
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.pos-receipt-header {
+    text-align: center;
+    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--border-color);
+}
+
+.pos-receipt-brand {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--emerald);
+}
+
+.pos-receipt-total-box {
+    background-color: var(--bg-muted);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    margin-bottom: 1.25rem;
+}
+
+@media print {
+    .left-sidebar, .no-print, header, nav, .btn, .alert {
+        display: none !important;
+    }
+    body { background: white !important; }
+    .main-content { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+    .receipt-printable, .pos-receipt {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+    }
+}
+
+/* Formulaires & Tables */
+.form-control, .form-select {
+    border-radius: var(--radius-sm);
+    border-color: var(--border-color);
+    background-color: #ffffff;
+    color: var(--text-primary);
+    font-size: 0.88rem;
+    height: 38px;
+    padding: 0.45rem 0.8rem;
+}
+
+textarea.form-control {
+    height: auto;
+}
+
+.form-control:focus, .form-select:focus {
+    box-shadow: 0 0 0 2px rgba(15, 76, 58, 0.18) !important;
+    border-color: var(--emerald) !important;
+}
+
+.table {
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+}
+
+.table > thead > tr > th {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    background-color: var(--bg-muted);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.7rem 0.75rem;
+}
+
+.table > tbody > tr > td {
+    padding: 0.75rem;
+    vertical-align: middle;
+}
+
+/* Page Login dédiée */
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: radial-gradient(circle at top, #144636 0%, #09120f 65%);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 440px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.auth-header {
+    background-color: var(--emerald-felt);
+    border-bottom: 2px solid var(--brass);
+    padding: 1.75rem 1.5rem;
+    text-align: center;
+    color: #f5f1e8;
+}
+
+.auth-diamonds {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 0.85rem;
+}
+
+.auth-diamond {
+    width: 6px;
+    height: 6px;
+    background-color: #c9a45c;
+    transform: rotate(45deg);
+    opacity: 0.8;
+}
+
+/* ==========================================================================
+   DARK THEME (Feutre Nocturne & Laiton Brossé)
+   ========================================================================== */
+[data-theme="dark"] {
+    --bg-page: #0a110f;
+    --bg-surface: #121d19;
+    --bg-surface-hover: #1a2924;
+    --bg-muted: #16231e;
+    --border-color: #243831;
+    --border-soft: #243831;
+    --border-subtle: #1b2b25;
+
+    --emerald: #c9a45c;
+    --emerald-hover: #b59049;
+    --emerald-tint: #232016;
+    --emerald-border: #4a3f22;
+
+    --brass: #c9a45c;
+    --brass-hover: #dbb975;
+    --brass-tint: #242014;
+    --brass-border: #4d4020;
+
+    --text-primary: #f2eee5;
+    --text-secondary: #98aba3;
+    --text-muted: #82968e;
+    --text-tertiary: #5d7068;
+
+    --soft-green: #42b086;
+    --soft-green-bg: rgba(31, 111, 80, 0.22);
+    --soft-green-border: rgba(66, 176, 134, 0.35);
+    --status-free: #42b086;
+    --status-free-bg: rgba(31, 111, 80, 0.22);
+
+    --soft-red: #db6969;
+    --soft-red-bg: rgba(166, 58, 58, 0.22);
+    --soft-red-border: rgba(219, 105, 105, 0.38);
+    --status-busy: #db6969;
+    --status-busy-bg: rgba(166, 58, 58, 0.22);
+
+    --soft-amber: #d49a48;
+    --soft-amber-bg: rgba(166, 109, 36, 0.2);
+    --soft-amber-border: rgba(212, 154, 72, 0.35);
+
+    --soft-wood: #3d2e26;
+    --soft-wood-dark: #261c17;
+}
+
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-success {
+    background-color: #c9a45c;
+    border-color: #c9a45c;
+    color: #0b1411;
+}
+
+[data-theme="dark"] .btn-primary:hover,
+[data-theme="dark"] .btn-success:hover {
+    background-color: #d9b671;
+    border-color: #d9b671;
+    color: #0b1411;
+}
+
+[data-theme="dark"] .etage-btn.active {
+    background-color: #c9a45c;
+    color: #0b1411;
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .modal-content {
+    background-color: var(--bg-surface) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .bg-light {
+    background-color: var(--bg-muted) !important;
+    color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .text-dark { color: var(--text-primary) !important; }
+[data-theme="dark"] .text-muted { color: var(--text-muted) !important; }
+[data-theme="dark"] .text-secondary { color: var(--text-secondary) !important; }
+[data-theme="dark"] .border-light,
+[data-theme="dark"] .border-bottom,
+[data-theme="dark"] .border-top { border-color: var(--border-color) !important; }
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .input-group-text {
+    background-color: #0d1613 !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .form-control:focus,
+[data-theme="dark"] .form-select:focus {
+    border-color: #c9a45c !important;
+    box-shadow: 0 0 0 2px rgba(201, 164, 92, 0.22) !important;
+}
+
+[data-theme="dark"] .table-hover > tbody > tr:hover > * {
+    background-color: var(--bg-surface-hover) !important;
+    color: var(--text-primary) !important;
+}
+
+[data-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+[data-theme="dark"] .draw-cafe-top {
+    background: radial-gradient(circle at center, #1e2d27 0%, #131d19 100%);
+}
+
+[data-theme="dark"] .cafe-saucer {
+    background-color: #16231e;
+}
+
+[data-theme="dark"] .architect-svg-map #floorWoodPattern rect {
+    fill: #0d1613;
+    stroke: #172620;
+}
+
+[data-theme="dark"] .architect-svg-map #centralCarpet stop:first-child { stop-color: #0e241b; }
+[data-theme="dark"] .architect-svg-map #centralCarpet stop:last-child { stop-color: #091913; }
+[data-theme="dark"] .architect-svg-map #floorTilePattern2 rect { fill: #10171b; stroke: #1a252b; }
